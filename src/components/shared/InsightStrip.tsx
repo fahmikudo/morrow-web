@@ -28,17 +28,17 @@ export function InsightStrip({
   return (
     <dl
       className={cn(
-        'surface-card grid grid-cols-2 gap-x-4 gap-y-3',
+        'grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl bg-surface-secondary/75 px-4 py-3.5',
         items.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-4',
         className,
       )}
     >
       {items.map((item) => (
         <div key={item.label} className="min-w-0">
-          <dt className="section-label truncate">{item.label}</dt>
+          <dt className="truncate text-xs font-medium text-muted">{item.label}</dt>
           <dd
             className={cn(
-              'mt-0.5 truncate text-xl font-semibold',
+              'mt-0.5 truncate text-xl font-bold tracking-tight tabular-nums',
               TONE_CLASSES[item.tone ?? 'neutral'],
             )}
           >

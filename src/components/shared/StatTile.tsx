@@ -5,7 +5,7 @@ import { cn } from '@/lib/cn';
 type StatTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger';
 
 const TONE_TILE: Record<StatTone, string> = {
-  neutral: 'bg-surface-secondary text-muted',
+  neutral: 'bg-surface text-muted',
   accent: 'bg-accent-soft text-accent',
   success: 'bg-success-soft text-success',
   warning: 'bg-warning-soft text-warning',
@@ -30,21 +30,26 @@ export function StatTile({
   valueClassName,
 }: StatTileProps) {
   return (
-    <div className="surface-card flex items-center gap-3">
+    <div className="flex items-center gap-3 rounded-2xl bg-surface-secondary/75 p-3.5">
       <span
         className={cn(
-          'flex size-9 shrink-0 items-center justify-center rounded-lg',
+          'flex size-9 shrink-0 items-center justify-center rounded-xl',
           TONE_TILE[tone],
         )}
       >
         <Icon className="size-4" aria-hidden />
       </span>
       <div className="flex min-w-0 flex-col">
-        <span className="section-label truncate">{label}</span>
-        <span className={cn('text-2xl font-semibold text-foreground', valueClassName)}>
+        <span className="truncate text-xs font-medium text-muted">{label}</span>
+        <span
+          className={cn(
+            'text-xl font-bold tracking-tight text-foreground tabular-nums',
+            valueClassName,
+          )}
+        >
           {value}
         </span>
-        {hint ? <span className="truncate text-xs text-muted">{hint}</span> : null}
+        {hint ? <span className="truncate text-[11px] text-muted">{hint}</span> : null}
       </div>
     </div>
   );

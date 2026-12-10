@@ -1,74 +1,129 @@
-import { Link, NavLink } from 'react-router';
-import { Badge, Button, Kbd, Popover } from '@heroui/react';
-import { Bell, Plus, Search, Sparkles } from 'lucide-react';
+import { Link, NavLink, useNavigate } from 'react-router';
+import { Badge, Button, Popover } from '@heroui/react';
+import {
+  Bell,
+  ChevronLeft,
+  ChevronRight,
+  Inbox,
+  PanelLeft,
+  Plus,
+  Search,
+  Sparkles,
+} from 'lucide-react';
 import { AccountMenu } from '@/components/layout/AccountMenu';
 import { usePageTitle } from '@/components/layout/use-page-title';
+import { useInboxItems } from '@/features/inbox/queries';
 import { ReminderRow } from '@/features/reminders/ReminderRow';
 import { useReminders } from '@/features/reminders/queries';
+import { cn } from '@/lib/cn';
 import { isServerMode } from '@/services';
 import { useUiStore } from '@/stores/ui-store';
 
 /**
- * Global bar: brand and the three primary actions. There is one workspace, so
- * the brand is a plain home link; account actions live in the avatar menu.
+ * Unified obsidian window toolbar: sidebar toggle, brand + history navigation,
+ * centered Cmd+K omnibar pill, and companion workspace toggles.
  */
 export function Topbar() {
+  const navigate = useNavigate();
   const title = usePageTitle();
+  const toggleSidebar = useUiStore((state) => state.toggleSidebar);
+  const isSidebarCollapsed = useUiStore((state) => state.isSidebarCollapsed);
   const openQuickCapture = useUiStore((state) => state.openQuickCapture);
   const openCommandPalette = useUiStore((state) => state.openCommandPalette);
-  const isAssistantOpen = useUiStore((state) => state.isAssistantOpen);
+  const companionPane = useUiStore((state) => state.companionPane);
+  const toggleInboxPane = useUiStore((state) => state.toggleInboxPane);
   const toggleAssistant = useUiStore((state) => state.toggleAssistant);
+
   const { data: reminders } = useReminders();
+  const { data: inboxItems } = useInboxItems();
   const reminderCount = reminders?.length ?? 0;
+  const inboxCount = inboxItems?.length ?? 0;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
-      <div className="flex h-12 items-center gap-2 px-2 md:px-3">
-        <NavLink
-          to="/today"
-          aria-label="Morrow home"
-          className="flex h-9 shrink-0 items-center gap-2 rounded-md px-1.5 transition-colors hover:bg-surface-secondary"
-        >
-          <img src="/brand/morrow-mark.svg" alt="" className="size-7 shrink-0" />
-          <span className="hidden text-[13px] font-semibold text-foreground sm:inline">Morrow</span>
-        </NavLink>
+    <header className="sticky top-0 z-30 shrink-0 bg-[var(--shell-bg)] text-[var(--shell-fg)]">
+      <div className="flex h-12 items-center gap-2 px-2.5 md:px-3">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="hidden size-8 items-center justify-center rounded-lg text-[var(--shell-muted)] transition-colors hover:bg-[var(--shell-hover)] hover:text-white lg:inline-flex"
+          >
+            <PanelLeft className="size-4" aria-hidden />
+          </button>
 
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground md:hidden">
+          <NavLink
+            to="/today"
+            aria-label="Morrow home"
+            className="flex h-8 shrink-0 items-center gap-2 rounded-lg px-1.5 transition-colors hover:bg-[var(--shell-hover)]"
+          >
+            <img src="/brand/morrow-mark.svg" alt="" className="size-6 shrink-0" />
+            <span className="hidden text-[13px] font-semibold tracking-tight text-white sm:inline">
+              Morrow
+            </span>
+            <span className="hidden rounded-full bg-white/[0.08] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--shell-muted)] xl:inline">
+              mrrw
+            </span>
+          </NavLink>
+
+          <div className="ml-1 hidden items-center gap-0.5 md:flex">
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              aria-label="Go back"
+              className="flex size-7 items-center justify-center rounded-full text-[var(--shell-muted)] transition-colors hover:bg-[var(--shell-hover)] hover:text-white"
+            >
+              <ChevronLeft className="size-4" aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(1)}
+              aria-label="Go forward"
+              className="flex size-7 items-center justify-center rounded-full text-[var(--shell-muted)] transition-colors hover:bg-[var(--shell-hover)] hover:text-white"
+            >
+              <ChevronRight className="size-4" aria-hidden />
+            </button>
+          </div>
+        </div>
+
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white md:hidden">
           {title}
         </span>
 
-        <div className="ml-auto flex items-center gap-1.5">
-          <Button
-            variant="ghost"
-            size="sm"
+        {/* Centered Woday-style dark Omnibar pill */}
+        <div className="hidden flex-1 justify-center px-3 md:flex">
+          <button
+            type="button"
             aria-label="Search everything"
-            onPress={openCommandPalette}
-            className="hidden h-8 w-60 items-center gap-2 rounded-xl border border-border bg-surface px-2.5 text-xs font-normal text-muted hover:border-accent/60 hover:text-foreground md:flex"
+            onClick={openCommandPalette}
+            className="flex h-8 w-full max-w-md items-center gap-2.5 rounded-full border border-[var(--shell-border)] bg-[var(--shell-surface)] px-3.5 text-xs text-[var(--shell-muted)] transition-colors hover:bg-[var(--shell-hover)] hover:text-white"
           >
             <Search className="size-3.5 shrink-0" aria-hidden />
-            <span className="truncate">Search everything</span>
-            <Kbd className="ml-auto shrink-0">
-              <Kbd.Abbr keyValue="command" />
-              <Kbd.Content>K</Kbd.Content>
-            </Kbd>
-          </Button>
+            <span className="truncate">Search, jump, or capture anything…</span>
+            <kbd className="ml-auto shrink-0 rounded-md bg-white/[0.08] px-1.5 py-0.5 font-sans text-[10px] font-medium text-[var(--shell-muted)]">
+              ⌘K
+            </kbd>
+          </button>
+        </div>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            isIconOnly
+        <div className="ml-auto flex items-center gap-1 md:ml-0">
+          <button
+            type="button"
             aria-label="Search everything"
-            onPress={openCommandPalette}
-            className="text-muted md:hidden"
+            onClick={openCommandPalette}
+            className="flex size-8 items-center justify-center rounded-full text-[var(--shell-muted)] transition-colors hover:bg-[var(--shell-hover)] hover:text-white md:hidden"
           >
             <Search className="size-4" aria-hidden />
-          </Button>
+          </button>
 
-          <Button size="sm" className="h-8 gap-1.5" onPress={() => openQuickCapture()}>
-            <Plus className="size-4" aria-hidden />
-            <span className="hidden sm:inline">Capture</span>
-            <span className="sr-only sm:hidden">Quick capture</span>
-          </Button>
+          <button
+            type="button"
+            onClick={() => openQuickCapture()}
+            className="hidden h-7 items-center gap-1.5 rounded-full bg-sky-600 px-3 text-xs font-medium text-white transition-colors hover:bg-sky-500 md:inline-flex"
+          >
+            <Plus className="size-3.5" aria-hidden />
+            <span>Capture</span>
+          </button>
 
           {isServerMode ? (
             <Badge.Anchor>
@@ -78,7 +133,7 @@ export function Topbar() {
                   size="sm"
                   variant="ghost"
                   aria-label="Reminders"
-                  className="relative text-muted"
+                  className="relative size-8 rounded-full text-[var(--shell-muted)] hover:bg-[var(--shell-hover)] hover:text-white"
                 >
                   <Bell className="size-4" aria-hidden />
                 </Button>
@@ -111,16 +166,40 @@ export function Topbar() {
             </Badge.Anchor>
           ) : null}
 
-          <Button
-            isIconOnly
-            size="sm"
-            variant={isAssistantOpen ? 'secondary' : 'ghost'}
+          <button
+            type="button"
+            onClick={toggleInboxPane}
+            aria-label="Toggle inbox tray"
+            aria-pressed={companionPane === 'inbox'}
+            className={cn(
+              'relative inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors',
+              companionPane === 'inbox'
+                ? 'bg-[var(--shell-active)] text-white'
+                : 'text-[var(--shell-muted)] hover:bg-[var(--shell-hover)] hover:text-white',
+            )}
+          >
+            <Inbox className="size-4" aria-hidden />
+            {inboxCount > 0 ? (
+              <span className="rounded-full bg-rose-500/20 px-1.5 text-[10px] font-semibold text-rose-300 tabular-nums">
+                {inboxCount}
+              </span>
+            ) : null}
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleAssistant}
             aria-label="Toggle assistant"
-            aria-pressed={isAssistantOpen}
-            onPress={toggleAssistant}
+            aria-pressed={companionPane === 'assistant'}
+            className={cn(
+              'inline-flex size-8 items-center justify-center rounded-full transition-colors',
+              companionPane === 'assistant'
+                ? 'bg-[var(--shell-active)] text-amber-300'
+                : 'text-[var(--shell-muted)] hover:bg-[var(--shell-hover)] hover:text-white',
+            )}
           >
             <Sparkles className="size-4" aria-hidden />
-          </Button>
+          </button>
 
           <AccountMenu />
         </div>

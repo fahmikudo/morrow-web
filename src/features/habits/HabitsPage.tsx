@@ -112,7 +112,7 @@ export function HabitsPage() {
         title="Habits"
         description="Repeating practice, grouped by the area or project it belongs to."
         actions={
-          <Button onPress={openCreate}>
+          <Button size="sm" onPress={openCreate}>
             <Plus className="size-4" aria-hidden />
             New habit
           </Button>
@@ -120,7 +120,7 @@ export function HabitsPage() {
       />
 
       <InsightStrip
-        className="mb-4"
+        className="mb-5"
         items={[
           { label: 'Active habits', value: insights.active, hint: 'not archived' },
           {

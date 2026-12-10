@@ -139,6 +139,21 @@ describe('markdownToHtml', () => {
     expect(body.querySelector('a')?.getAttribute('href')).toBeNull();
     expect(body.textContent).toContain('click');
   });
+
+  it('converts GFM task lists into Notion taskList / taskItem HTML and back', () => {
+    const html = markdownToHtml(['- [ ] Draft spec', '- [x] Ship release'].join('\n'));
+    const body = parseHtml(html);
+
+    expect(body.querySelector('ul[data-type="taskList"]')).not.toBeNull();
+    const items = body.querySelectorAll('li[data-type="taskItem"]');
+    expect(items).toHaveLength(2);
+    expect(items[0]?.getAttribute('data-checked')).toBe('false');
+    expect(items[1]?.getAttribute('data-checked')).toBe('true');
+
+    const md = htmlToMarkdown(html);
+    expect(md).toContain('- [ ] Draft spec');
+    expect(md).toContain('- [x] Ship release');
+  });
 });
 
 describe('htmlToMarkdown', () => {

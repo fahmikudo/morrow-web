@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowDown, Copy, Send, Sparkles, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, Sparkles, Trash2, X } from 'lucide-react';
 import { Button, Drawer, toast } from '@heroui/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { AppTag } from '@/components/shared/AppTag';
@@ -18,29 +18,15 @@ import { repositories } from '@/services';
 import { useSettings } from '@/features/settings/queries';
 import { ASSISTANT_REASON_COPY, type AssistantMessage } from './types';
 
-const SUGGESTIONS = [
-  {
-    title: 'Summarize my day',
-    description: 'Due, overdue, in-progress and inbox counts',
-    prompt: 'Summarize my day',
-  },
-  {
-    title: 'What should I focus on?',
-    description: 'The overdue and high-priority work first',
-    prompt: 'What should I focus on?',
-  },
-  {
-    title: 'Walk through my active projects',
-    description: 'Progress across every active project',
-    prompt: 'Walk through my active projects',
-  },
+const PROMPT_PILLS = [
+  'Summarize my day',
+  'What should I focus on?',
+  'What is overdue right now?',
+  'Walk through my active projects',
+  'How are my habits tracking?',
 ];
 
-const QUICK_PROMPTS = SUGGESTIONS.map((suggestion) => suggestion.prompt);
-
-export function AssistantPanel() {
-  const isDesktop = useIsDesktop();
-  const isOpen = useUiStore((state) => state.isAssistantOpen);
+export function AssistantPane({ hideCloseButton = false }: { hideCloseButton?: boolean }) {
   const closeAssistant = useUiStore((state) => state.closeAssistant);
   const clearAssistantMessages = useUiStore((state) => state.clearAssistantMessages);
   const messages = useUiStore((state) => state.assistantMessages);
@@ -75,13 +61,12 @@ export function AssistantPanel() {
   };
 
   useEffect(() => {
-    if (!isOpen) return;
     const frame = requestAnimationFrame(() => {
       scrollToLatest('auto');
       setIsNearBottom(true);
     });
     return () => cancelAnimationFrame(frame);
-  }, [isOpen]);
+  }, []);
 
   useEffect(() => {
     if (isNearBottom) scrollToLatest();
@@ -145,18 +130,17 @@ export function AssistantPanel() {
     }
   };
 
-  const body = (
-    <div className="flex h-full min-h-0 flex-col bg-surface">
-      <header className="flex shrink-0 items-start gap-2.5 border-b border-border px-4 py-3">
-        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
-          <Sparkles className="size-4" aria-hidden />
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-foreground">Assistant</h2>
-            <AppTag>{settings?.ai.enabled ? 'AI' : 'Derived'}</AppTag>
-          </div>
-          <p className="text-xs text-muted">Answers are grounded in your synced data.</p>
+  const isFresh = messages.length <= 1;
+
+  return (
+    <div className="flex h-full min-h-0 flex-1 flex-col bg-surface">
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border/80 px-4 py-2.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <img src="/brand/morrow-mark.svg" alt="" className="size-5 shrink-0" />
+          <h2 className="truncate text-sm font-semibold text-foreground">Morrow AI</h2>
+          <AppTag variant={settings?.ai.enabled ? 'accent' : 'neutral'}>
+            {settings?.ai.enabled ? settings.ai.model : 'Derived'}
+          </AppTag>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <Button
@@ -164,40 +148,39 @@ export function AssistantPanel() {
             size="sm"
             variant="ghost"
             aria-label="Clear conversation"
-            isDisabled={messages.length <= 1}
+            isDisabled={isFresh}
             onPress={() => {
               clearAssistantMessages();
               toast.success('Conversation cleared');
             }}
             className="text-muted"
           >
-            <Trash2 className="size-4" aria-hidden />
+            <Trash2 className="size-3.5" aria-hidden />
           </Button>
-          <Button
-            isIconOnly
-            size="sm"
-            variant="ghost"
-            aria-label="Close assistant"
-            onPress={closeAssistant}
-            className="text-muted"
-          >
-            <X className="size-4" aria-hidden />
-          </Button>
+          {hideCloseButton ? null : (
+            <Button
+              isIconOnly
+              size="sm"
+              variant="ghost"
+              aria-label="Close assistant"
+              onPress={closeAssistant}
+              className="text-muted"
+            >
+              <X className="size-4" aria-hidden />
+            </Button>
+          )}
         </div>
       </header>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-surface-secondary/40 px-4 py-1.5 text-[11px] text-muted">
-        <span>{openTasks} open tasks</span>
-        <span aria-hidden>·</span>
-        <span className={overdueTasks > 0 ? 'text-danger' : undefined}>
+      <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border/70 px-4 py-2">
+        <AppTag>{openTasks} open</AppTag>
+        <AppTag variant={overdueTasks > 0 ? 'danger' : 'neutral'}>
           {overdueTasks} overdue
-        </span>
-        <span aria-hidden>·</span>
-        <span>
-          {habitsOnTrack}/{habits.length} habits on track
-        </span>
-        <span aria-hidden>·</span>
-        <span>{inbox.length} inbox</span>
+        </AppTag>
+        <AppTag variant="success">
+          {habitsOnTrack}/{habits.length} habits
+        </AppTag>
+        <AppTag>{inbox.length} inbox</AppTag>
       </div>
 
       <div className="relative flex min-h-0 flex-1 flex-col">
@@ -207,25 +190,52 @@ export function AssistantPanel() {
             const node = event.currentTarget;
             setIsNearBottom(node.scrollHeight - node.scrollTop - node.clientHeight < 48);
           }}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+          className="paper-scroll min-h-0 flex-1 overflow-y-auto"
         >
-          <div className="flex flex-col gap-4 px-4 py-4">
-            {messages.map((message, index) => {
-              const previous = messages[index - 1];
-              const showAvatar = !previous || previous.role !== message.role;
+          {isFresh && !isThinking ? (
+            <div className="flex flex-col items-center px-5 pt-8 pb-4 text-center">
+              <div className="flex size-14 items-center justify-center rounded-2xl bg-surface-secondary p-2.5">
+                <img src="/brand/morrow-mark.svg" alt="" className="size-9" />
+              </div>
+              <h3 className="mt-3 text-base font-semibold tracking-tight text-foreground">
+                Ask Morrow
+              </h3>
+              <p className="mt-1 max-w-xs text-xs leading-relaxed text-muted">
+                Plan your day, review active projects, or turn ideas into tasks grounded in your workspace.
+              </p>
 
-              return (
-                <MessageRow
-                  key={message.id}
-                  message={message}
-                  showAvatar={showAvatar}
-                  onCopy={() => void copyMessage(message)}
-                />
-              );
-            })}
+              <div className="mt-5 flex w-full flex-col gap-1.5">
+                {PROMPT_PILLS.map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    onClick={() => void send(prompt)}
+                    className="rounded-xl bg-surface-secondary/80 px-3.5 py-2.5 text-left text-xs font-medium text-foreground transition-colors hover:bg-surface-tertiary/70"
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4 px-4 py-4">
+              {messages.map((message, index) => {
+                const previous = messages[index - 1];
+                const showAvatar = !previous || previous.role !== message.role;
 
-            {isThinking ? <TypingRow /> : null}
-          </div>
+                return (
+                  <MessageRow
+                    key={message.id}
+                    message={message}
+                    showAvatar={showAvatar}
+                    onCopy={() => void copyMessage(message)}
+                  />
+                );
+              })}
+
+              {isThinking ? <TypingRow /> : null}
+            </div>
+          )}
         </div>
 
         {!isNearBottom ? (
@@ -242,46 +252,28 @@ export function AssistantPanel() {
         ) : null}
       </div>
 
-      <div className="shrink-0 border-t border-border px-4 py-3">
-        {messages.length <= 1 ? (
-          <div className="mb-3 flex flex-col gap-2">
-            <p className="section-label">Try asking</p>
-            {SUGGESTIONS.map((suggestion) => (
+      <div className="shrink-0 border-t border-border/80 p-3">
+        {!isFresh ? (
+          <div className="smooth-scroll-x mb-2 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {PROMPT_PILLS.slice(0, 3).map((prompt) => (
               <button
-                key={suggestion.prompt}
+                key={prompt}
                 type="button"
-                onClick={() => void send(suggestion.prompt)}
-                className="rounded-lg border border-border bg-surface px-3 py-2 text-left transition-colors hover:border-accent/50 hover:bg-accent-soft"
+                onClick={() => void send(prompt)}
+                className="shrink-0 rounded-full bg-surface-secondary px-3 py-1 text-[11px] font-medium text-muted transition-colors hover:bg-surface-tertiary hover:text-foreground"
               >
-                <span className="block text-sm font-medium text-foreground">
-                  {suggestion.title}
-                </span>
-                <span className="block text-xs text-muted">{suggestion.description}</span>
+                {prompt}
               </button>
             ))}
           </div>
-        ) : (
-          <div className="mb-2 flex flex-wrap gap-1.5">
-            {QUICK_PROMPTS.map((prompt) => (
-              <Button
-                key={prompt}
-                size="sm"
-                variant="secondary"
-                onPress={() => void send(prompt)}
-                className="h-7 rounded-full px-3 text-xs"
-              >
-                {prompt}
-              </Button>
-            ))}
-          </div>
-        )}
+        ) : null}
 
         <form
           onSubmit={(event) => {
             event.preventDefault();
             void send(draft);
           }}
-          className="flex items-end gap-2"
+          className="rounded-2xl border border-border bg-surface-secondary/60 p-2 focus-within:border-accent"
         >
           <textarea
             ref={textareaRef}
@@ -295,36 +287,40 @@ export function AssistantPanel() {
               }
             }}
             aria-label="Message the assistant"
-            placeholder="Ask about your day, projects, or habits…"
-            className="max-h-32 min-h-10 flex-1 resize-none rounded-xl border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted focus-visible:border-accent"
+            placeholder="Ask, plan, or create tasks…"
+            className="max-h-32 min-h-8 w-full resize-none bg-transparent px-1.5 py-1 text-sm text-foreground outline-none placeholder:text-muted"
           />
-          <Button
-            isIconOnly
-            type="submit"
-            aria-label="Send message"
-            isDisabled={!draft.trim() || isThinking}
-          >
-            <Send className="size-4" aria-hidden />
-          </Button>
+          <div className="mt-1 flex items-center justify-between gap-2 px-1">
+            <span className="text-[11px] text-muted">
+              {settings?.ai.enabled ? 'Grounded AI' : 'Local summary'} · ↵ send
+            </span>
+            <Button
+              isIconOnly
+              size="sm"
+              type="submit"
+              aria-label="Send message"
+              isDisabled={!draft.trim() || isThinking}
+              className="size-7 rounded-full"
+            >
+              <ArrowUp className="size-3.5" aria-hidden />
+            </Button>
+          </div>
         </form>
-        <p className="mt-1.5 text-[11px] text-muted">
-          Enter to send · Shift+Enter for a new line
-        </p>
       </div>
     </div>
   );
+}
 
-  if (isDesktop) {
-    if (!isOpen) return null;
-    return (
-      <aside
-        aria-label="Assistant"
-        className="fixed top-14 right-0 bottom-0 z-30 hidden w-96 flex-col border-l border-border bg-surface lg:flex"
-      >
-        {body}
-      </aside>
-    );
-  }
+/**
+ * Mobile / tablet bottom drawer (< lg). On desktop (lg+), AppShell docks
+ * AssistantPane inside the right floating CompanionPane.
+ */
+export function AssistantPanel() {
+  const isDesktop = useIsDesktop();
+  const isOpen = useUiStore((state) => state.isAssistantOpen);
+  const closeAssistant = useUiStore((state) => state.closeAssistant);
+
+  if (isDesktop) return null;
 
   return (
     <Drawer.Backdrop
@@ -336,7 +332,9 @@ export function AssistantPanel() {
       <Drawer.Content placement="bottom">
         <Drawer.Dialog className="h-[90dvh]">
           <Drawer.Handle />
-          <Drawer.Body className="flex min-h-0 flex-col p-0">{body}</Drawer.Body>
+          <Drawer.Body className="flex min-h-0 flex-col p-0">
+            <AssistantPane />
+          </Drawer.Body>
         </Drawer.Dialog>
       </Drawer.Content>
     </Drawer.Backdrop>

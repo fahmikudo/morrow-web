@@ -2,15 +2,18 @@
 @import "@heroui/styles";
 
 @theme inline {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /*
- * Palette: Google-inspired module colours over a neutral canvas. Components
- * consume HeroUI semantic variables; module tokens are limited to navigation
- * and module identity, where they are paired with a tinted background.
+ * Morrow (mrrw) Dual-Surface Design System:
+ * - Outer window frame (--shell-*) is always quiet obsidian charcoal.
+ * - Workspace cards (--background / --surface) float as crisp white paper in Light
+ *   mode and elevated midnight slate in Dark mode.
+ * - Sunrise brand accents: Horizon Sky (#0369a1), Growth Emerald (#15803d),
+ *   Sunrise Amber (#b45309 / #f59e0b).
  */
 :root,
 .light,
@@ -19,117 +22,166 @@
 [data-theme="default"] {
   color-scheme: light;
 
-  /* Semantic surfaces and text */
-  --background: #f8fafc;
-  --foreground: #202124;
+  /* Always-dark outer window shell */
+  --shell-bg: #111318;
+  --shell-surface: #1c1f27;
+  --shell-hover: #252934;
+  --shell-active: #282d39;
+  --shell-border: rgba(255, 255, 255, 0.08);
+  --shell-fg: #f3f4f6;
+  --shell-muted: #939aa8;
+
+  /* Crisp floating paper surfaces */
+  --background: #ffffff;
+  --foreground: #111318;
   --surface: #ffffff;
-  --surface-foreground: #202124;
-  --surface-secondary: #f1f5f9;
-  --surface-secondary-foreground: #202124;
-  --surface-tertiary: #e2e8f0;
-  --surface-tertiary-foreground: #202124;
+  --surface-foreground: #111318;
+  --surface-secondary: #f4f5f8;
+  --surface-secondary-foreground: #111318;
+  --surface-tertiary: #e8ebf0;
+  --surface-tertiary-foreground: #111318;
   --overlay: #ffffff;
-  --overlay-foreground: #202124;
-  --muted: #5f6368;
-  --default: #f1f5f9;
-  --default-foreground: #202124;
+  --overlay-foreground: #111318;
+  --muted: #646b78;
+  --default: #f4f5f8;
+  --default-foreground: #111318;
 
   /* Form fields */
-  --field-background: #ffffff;
-  --field-foreground: #202124;
-  --field-placeholder: #6b7280;
+  --field-background: #f6f7f9;
+  --field-foreground: #111318;
+  --field-placeholder: #737b8a;
 
-  /* Actions and status */
+  /* Morrow Sunrise brand & semantic actions (AA 4.5:1+) */
   --accent: #0369a1;
   --accent-foreground: #ffffff;
-  --success: #137333;
+  --success: #15803d;
   --success-foreground: #ffffff;
-  --warning: #8a5a00;
+  --warning: #b45309;
   --warning-foreground: #ffffff;
-  --danger: #a50e0e;
+  --danger: #dc2626;
   --danger-foreground: #ffffff;
 
-  /* Chrome */
-  --border: #e2e8f0;
-  --separator: #e2e8f0;
+  /* Whisper-quiet paper chrome */
+  --border: #eaecf0;
+  --separator: #eceef2;
   --focus: var(--accent);
   --link: var(--accent);
-  --backdrop: rgba(15, 23, 42, 0.48);
+  --backdrop: rgba(9, 11, 16, 0.56);
 
-  /* Google-inspired module identities. All pass 4.5:1 on the light surface. */
-  --module-today: #0369a1;
-  --module-inbox: #a50e0e;
-  --module-tasks: #1967d2;
-  --module-habits: #137333;
-  --module-knowledge: #8a5a00;
-  --module-calendar: #9a3412;
+  /* Module identities on light paper (pass 4.5:1) */
+  --module-today: #b45309;
+  --module-inbox: #be123c;
+  --module-tasks: #0369a1;
+  --module-habits: #15803d;
+  --module-knowledge: #92400e;
+  --module-calendar: #c2410c;
   --module-dashboard: #0f766e;
-  --module-projects: #7c3aed;
-  --module-areas: #9d174d;
+  --module-projects: #6d28d9;
+  --module-areas: #be185d;
+
+  /* Module identities tuned for the dark obsidian sidebar */
+  --shell-module-today: #fbbf24;
+  --shell-module-inbox: #fb7185;
+  --shell-module-tasks: #38bdf8;
+  --shell-module-habits: #4ade80;
+  --shell-module-knowledge: #fcd34d;
+  --shell-module-calendar: #fb923c;
+  --shell-module-dashboard: #2dd4bf;
+  --shell-module-projects: #c4b5fd;
+  --shell-module-areas: #f472b6;
 }
 
 .dark,
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Semantic surfaces and text */
-  --background: #0b1220;
-  --foreground: #f8fafc;
-  --surface: #111827;
-  --surface-foreground: #f8fafc;
-  --surface-secondary: #1f2937;
-  --surface-secondary-foreground: #f8fafc;
-  --surface-tertiary: #273449;
-  --surface-tertiary-foreground: #f8fafc;
-  --overlay: #111827;
-  --overlay-foreground: #f8fafc;
-  --muted: #94a3b8;
-  --default: #1e293b;
-  --default-foreground: #f8fafc;
+  /* Deeper obsidian shell so dark cards still float cleanly */
+  --shell-bg: #080a0f;
+  --shell-surface: #131722;
+  --shell-hover: #1a202e;
+  --shell-active: #1f2636;
+  --shell-border: rgba(255, 255, 255, 0.07);
+  --shell-fg: #f3f4f6;
+  --shell-muted: #8b93a5;
+
+  /* Elevated dark slate cards */
+  --background: #111622;
+  --foreground: #f4f6fa;
+  --surface: #131926;
+  --surface-foreground: #f4f6fa;
+  --surface-secondary: #1b2334;
+  --surface-secondary-foreground: #f4f6fa;
+  --surface-tertiary: #242f45;
+  --surface-tertiary-foreground: #f4f6fa;
+  --overlay: #151c2b;
+  --overlay-foreground: #f4f6fa;
+  --muted: #939fb4;
+  --default: #1b2334;
+  --default-foreground: #f4f6fa;
 
   /* Form fields */
-  --field-background: #111827;
-  --field-foreground: #f8fafc;
-  --field-placeholder: #94a3b8;
+  --field-background: #182030;
+  --field-foreground: #f4f6fa;
+  --field-placeholder: #8793a8;
 
   /* Actions and status */
   --accent: #38bdf8;
-  --accent-foreground: #082f49;
-  --success: #6ee7b7;
+  --accent-foreground: #06283d;
+  --success: #4ade80;
   --success-foreground: #052e16;
-  --warning: #fcd34d;
+  --warning: #fbbf24;
   --warning-foreground: #451a03;
   --danger: #f87171;
   --danger-foreground: #450a0a;
 
   /* Chrome */
-  --border: #334155;
-  --separator: #1e293b;
+  --border: #232d40;
+  --separator: #1e2738;
   --focus: var(--accent);
   --link: #7dd3fc;
-  --backdrop: rgba(0, 0, 0, 0.72);
+  --backdrop: rgba(0, 0, 0, 0.75);
 
-  /* Google-inspired module identities, lightened for the dark surface. */
-  --module-today: #7dd3fc;
-  --module-inbox: #fca5a5;
-  --module-tasks: #93c5fd;
+  /* Module identities on dark cards */
+  --module-today: #fbbf24;
+  --module-inbox: #fda4af;
+  --module-tasks: #7dd3fc;
   --module-habits: #86efac;
   --module-knowledge: #fcd34d;
   --module-calendar: #fdba74;
   --module-dashboard: #5eead4;
   --module-projects: #c4b5fd;
   --module-areas: #f9a8d4;
+
+  /* Module identities on dark obsidian sidebar */
+  --shell-module-today: #fbbf24;
+  --shell-module-inbox: #fb7185;
+  --shell-module-tasks: #38bdf8;
+  --shell-module-habits: #4ade80;
+  --shell-module-knowledge: #fcd34d;
+  --shell-module-calendar: #fb923c;
+  --shell-module-dashboard: #2dd4bf;
+  --shell-module-projects: #c4b5fd;
+  --shell-module-areas: #f472b6;
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    scrollbar-gutter: stable;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
 
   body {
     min-height: 100dvh;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    background-color: var(--background);
+    color: var(--foreground);
   }
 
   :focus-visible {
@@ -140,21 +192,89 @@
 
 @layer components {
   .page-container {
-    @apply mx-auto w-full max-w-6xl px-4 pt-6 pb-28 md:px-6 lg:pb-10;
+    @apply mx-auto w-full max-w-5xl px-4 pt-6 pb-28 md:px-7 md:pt-7 lg:pb-12;
   }
 
   .section-label {
-    @apply text-xs font-medium tracking-wide text-muted uppercase;
+    @apply text-[11px] font-semibold tracking-[0.04em] text-muted uppercase;
   }
 
   .surface-card {
-    @apply rounded-xl border border-border bg-surface p-4;
+    @apply rounded-2xl border border-border/60 bg-surface-secondary/65 p-4;
+  }
+
+  .tactile-row {
+    @apply rounded-xl border border-transparent bg-surface-secondary/75 p-3 transition-colors hover:bg-surface-secondary;
   }
 
   /*
-   * HeroUI ships pill buttons (24px). Fields and cards are 12px, so the app
-   * uses the field radius for buttons too; explicit rounded-full utilities
-   * (filter chips, floating actions) still win.
+   * Floating workspace card inside the dark obsidian frame.
+   * Keep the outer rounded/shadowed frame separate from inner `.paper-scroll`
+   * viewports so scrolling never repaints the card drop shadow or clips thumbs
+   * against rounded corners. Avoids CSS transform / filter / z-index so fixed
+   * full-screen overlays (NoteEditorPage focus mode) remain viewport-anchored.
+   */
+  .paper-card {
+    background-color: var(--surface);
+    color: var(--foreground);
+  }
+
+  @media (min-width: 768px) {
+    .paper-card {
+      border-radius: 1rem;
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.06),
+        0 10px 30px -12px rgba(0, 0, 0, 0.45);
+    }
+  }
+
+  /*
+   * Dedicated composited scroll container for workspace cards, inspectors, and drawers.
+   */
+  .paper-scroll {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--muted) 28%, transparent) transparent;
+  }
+
+  .paper-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .paper-scroll::-webkit-scrollbar-track {
+    background: transparent;
+    margin-block: 6px;
+  }
+
+  .paper-scroll::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: color-mix(in oklab, var(--muted) 24%, transparent);
+  }
+
+  .paper-scroll:hover::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklab, var(--muted) 42%, transparent);
+  }
+
+  .paper-scroll-stable {
+    scrollbar-gutter: stable;
+  }
+
+  .smooth-scroll-x {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .smooth-scroll-x {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /*
+   * HeroUI ships pill buttons (24px). Fields and cards use 12px radius so controls
+   * align cleanly; explicit rounded-full utilities still win for pill actions.
    */
   .button {
     border-radius: var(--radius-xl);
@@ -162,62 +282,69 @@
 }
 
 /*
- * Module navigation. The icon carries the module identity even while idle;
- * active rows use a 10% tint of the same hue, with the accessible module text
- * colour above. Settings and global actions keep the primary accent.
+ * Module navigation on paper surfaces (mobile drawers, page badges).
  */
 .nav-module {
   --nav-color: var(--accent);
 }
 
-.nav-module[data-module='today'] {
-  --nav-color: var(--module-today);
-}
-
-.nav-module[data-module='inbox'] {
-  --nav-color: var(--module-inbox);
-}
-
-.nav-module[data-module='tasks'] {
-  --nav-color: var(--module-tasks);
-}
-
-.nav-module[data-module='habits'] {
-  --nav-color: var(--module-habits);
-}
-
-.nav-module[data-module='knowledge'] {
-  --nav-color: var(--module-knowledge);
-}
-
-.nav-module[data-module='calendar'] {
-  --nav-color: var(--module-calendar);
-}
-
-.nav-module[data-module='dashboard'] {
-  --nav-color: var(--module-dashboard);
-}
-
-.nav-module[data-module='projects'] {
-  --nav-color: var(--module-projects);
-}
-
-.nav-module[data-module='areas'] {
-  --nav-color: var(--module-areas);
-}
+.nav-module[data-module='today'] { --nav-color: var(--module-today); }
+.nav-module[data-module='inbox'] { --nav-color: var(--module-inbox); }
+.nav-module[data-module='tasks'] { --nav-color: var(--module-tasks); }
+.nav-module[data-module='habits'] { --nav-color: var(--module-habits); }
+.nav-module[data-module='knowledge'] { --nav-color: var(--module-knowledge); }
+.nav-module[data-module='calendar'] { --nav-color: var(--module-calendar); }
+.nav-module[data-module='dashboard'] { --nav-color: var(--module-dashboard); }
+.nav-module[data-module='projects'] { --nav-color: var(--module-projects); }
+.nav-module[data-module='areas'] { --nav-color: var(--module-areas); }
 
 .nav-module .nav-module-icon {
   color: var(--nav-color);
 }
 
 .nav-module-active {
-  background: color-mix(in oklab, var(--nav-color) 10%, transparent);
+  background: color-mix(in oklab, var(--nav-color) 12%, transparent);
   color: var(--nav-color);
 }
 
 .nav-module-badge {
-  background: color-mix(in oklab, var(--nav-color) 10%, transparent);
+  background: color-mix(in oklab, var(--nav-color) 12%, transparent);
   color: var(--nav-color);
+}
+
+/*
+ * Module navigation inside the always-dark obsidian shell sidebar.
+ */
+.shell-module {
+  --shell-mod: #38bdf8;
+}
+
+.shell-module[data-module='today'] { --shell-mod: var(--shell-module-today); }
+.shell-module[data-module='inbox'] { --shell-mod: var(--shell-module-inbox); }
+.shell-module[data-module='tasks'] { --shell-mod: var(--shell-module-tasks); }
+.shell-module[data-module='habits'] { --shell-mod: var(--shell-module-habits); }
+.shell-module[data-module='knowledge'] { --shell-mod: var(--shell-module-knowledge); }
+.shell-module[data-module='calendar'] { --shell-mod: var(--shell-module-calendar); }
+.shell-module[data-module='dashboard'] { --shell-mod: var(--shell-module-dashboard); }
+.shell-module[data-module='projects'] { --shell-mod: var(--shell-module-projects); }
+.shell-module[data-module='areas'] { --shell-mod: var(--shell-module-areas); }
+
+.shell-module .shell-module-icon {
+  color: var(--shell-muted);
+  transition: color 140ms ease;
+}
+
+.shell-module:hover .shell-module-icon {
+  color: var(--shell-mod);
+}
+
+.shell-module-active {
+  background-color: var(--shell-active);
+  color: #ffffff;
+}
+
+.shell-module-active .shell-module-icon {
+  color: var(--shell-mod);
 }
 
 .text-module-today { color: var(--module-today); }
@@ -297,13 +424,28 @@
 
 /**
  * HeroUI's checkbox square has no border and relies on a very light field shadow;
- * in dark mode that shadow is transparent and the field background matches the card,
- * so an unchecked box is invisible. Give unchecked boxes a real edge in both themes.
+ * give unchecked boxes a crisp edge in both themes and round them for a cleaner
+ * tactile check ring.
  */
+.checkbox .checkbox__control {
+  border-radius: 9999px;
+}
+
 .checkbox:not([data-selected='true']):not([data-indeterminate='true']) .checkbox__control {
-  border-width: 1px;
+  border-width: 1.5px;
   border-style: solid;
-  border-color: var(--muted);
+  border-color: color-mix(in oklab, var(--muted) 65%, transparent);
+  background: transparent;
+}
+
+.checkbox[data-priority='high']:not([data-selected='true']) .checkbox__control {
+  border-color: var(--danger);
+  background: color-mix(in oklab, var(--danger) 10%, transparent);
+}
+
+.checkbox[data-priority='medium']:not([data-selected='true']) .checkbox__control {
+  border-color: var(--warning);
+  background: color-mix(in oklab, var(--warning) 10%, transparent);
 }
 
 /* Small typographic reset for rich text rendered outside the editor. */

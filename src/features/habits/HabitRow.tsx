@@ -1,7 +1,6 @@
 import { Check, CircleSlash, Ellipsis, Flame } from 'lucide-react';
 import { Button, Dropdown, Label } from '@heroui/react';
 import { AppTag } from '@/components/shared/AppTag';
-import { EntityIcon } from '@/components/shared/EntityIcon';
 import { todayIso } from '@/lib/date';
 import {
   checkInOn,
@@ -17,13 +16,6 @@ import {
 import { cn } from '@/lib/cn';
 import type { Area, Habit, HabitCheckIn, HabitSkip } from '@/types';
 import { useToggleHabitCheckIn, useToggleHabitSkip } from './queries';
-
-const PERIOD_WORD = { daily: 'today', weekly: 'this week', monthly: 'this month' } as const;
-const FINAL_PERIOD_WORD = {
-  daily: 'on its final day',
-  weekly: 'in its final week',
-  monthly: 'in its final month',
-} as const;
 
 type HabitRowProps = {
   habit: Habit;
@@ -65,57 +57,65 @@ export function HabitRow({
   const hasMenu = Boolean(onEdit || onArchive || onRestore || onDelete);
 
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-border bg-surface p-3">
-      <Button
-        isIconOnly
-        size="sm"
-        variant={checkedToday ? 'primary' : 'secondary'}
+    <div className="group flex items-start gap-3 rounded-xl bg-surface-secondary/70 px-3.5 py-2.5 transition-colors hover:bg-surface-secondary">
+      <button
+        type="button"
+        disabled={isArchived || ended || toggle.isPending}
         aria-label={checkedToday ? `Undo check-in for ${habit.title}` : `Check in ${habit.title}`}
         aria-pressed={checkedToday}
-        isDisabled={isArchived || ended || toggle.isPending}
-        onPress={() =>
+        onClick={() =>
           toggle.mutate({ habitId: habit.id, date: today, remove: checkedToday })
         }
-        className={cn('mt-0.5 size-8 rounded-full', !checkedToday && 'text-muted')}
+        className={cn(
+          'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-40',
+          checkedToday
+            ? 'bg-foreground text-background'
+            : 'border-[1.5px] border-emerald-600/70 bg-emerald-500/10 text-transparent hover:border-emerald-600 hover:text-emerald-600 dark:border-emerald-400/70',
+        )}
       >
-        <Check className="size-4" aria-hidden />
-      </Button>
+        <Check className="size-3 stroke-[2.5]" aria-hidden />
+      </button>
 
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">
-          <EntityIcon kind="habit" className="size-4" />
           <span
             className={cn(
               'truncate text-sm font-medium',
-              isArchived ? 'text-muted' : 'text-foreground',
+              checkedToday
+                ? 'text-muted line-through'
+                : isArchived
+                  ? 'text-muted'
+                  : 'text-foreground',
             )}
           >
             {habit.title}
           </span>
-          <AppTag>{habitCadenceLabel(habit)}</AppTag>
-          {ended ? <AppTag>Ended</AppTag> : null}
+          {habit.startTime ? (
+            <span className="ml-auto shrink-0 text-xs font-medium text-muted tabular-nums">
+              {habitTimeLabel(habit)}
+            </span>
+          ) : null}
         </div>
 
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+          {streak > 0 ? (
+            <AppTag variant="warning" className="gap-1 tabular-nums">
+              <Flame className="size-3" aria-hidden />
+              {streak} in a row
+            </AppTag>
+          ) : null}
+          <AppTag className="bg-surface text-muted tabular-nums">
+            {habitCadenceLabel(habit)} · {progress.count}/{progress.target}
+          </AppTag>
+          {ended ? <AppTag>Ended</AppTag> : null}
           {projectName ? (
             <AppTag variant="accent">{projectName}</AppTag>
           ) : area ? (
             <AppTag variant={area.tone}>{area.name}</AppTag>
           ) : null}
-          {habit.startTime ? <span>{habitTimeLabel(habit)}</span> : null}
-          <span>
-            {progress.count}/{progress.target}{' '}
-            {(ended ? FINAL_PERIOD_WORD : PERIOD_WORD)[habit.cadence]}
-          </span>
-          {skippedToday ? <span className="text-warning">Skipped today</span> : null}
-          {streak > 0 ? (
-            <span className="inline-flex items-center gap-1 text-warning">
-              <Flame className="size-3" aria-hidden />
-              {streak}
-            </span>
-          ) : null}
+          {skippedToday ? <AppTag variant="warning">Skipped today</AppTag> : null}
           {dots.length > 0 ? (
-            <span className="flex items-center gap-1" aria-hidden>
+            <span className="ml-1 flex items-center gap-1" aria-hidden>
               {dots.map((dot) => (
                 <span
                   key={dot.date}
@@ -123,7 +123,7 @@ export function HabitRow({
                   className={cn(
                     'size-1.5 rounded-full',
                     dot.checked
-                      ? 'bg-accent'
+                      ? 'bg-success'
                       : dot.skipped
                         ? 'bg-transparent ring-1 ring-warning'
                         : 'bg-border',
@@ -155,9 +155,9 @@ export function HabitRow({
               onPress={() =>
                 skip.mutate({ habitId: habit.id, date: today, remove: skippedToday })
               }
-              className={cn('text-muted', skippedToday && 'text-warning')}
+              className={cn('size-7 rounded-full text-muted', skippedToday && 'text-warning')}
             >
-              <CircleSlash className="size-4" aria-hidden />
+              <CircleSlash className="size-3.5" aria-hidden />
             </Button>
           ) : null}
 
@@ -168,6 +168,7 @@ export function HabitRow({
                 size="sm"
                 variant="ghost"
                 aria-label={`Actions for ${habit.title}`}
+                className="size-7 rounded-full text-muted"
               >
                 <Ellipsis className="size-4" aria-hidden />
               </Button>

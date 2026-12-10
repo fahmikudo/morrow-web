@@ -1,21 +1,33 @@
-import { useEffect, useRef } from 'react';
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
+import { useEffect, useMemo, useRef } from 'react';
+import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
 import '@/styles/editor.css';
 import { cn } from '@/lib/cn';
+import { BlockGutterMenu } from './BlockGutterMenu';
 import { EditorToolbar, type EditorToolbarVariant } from './EditorToolbar';
+import {
+  NotionCallout,
+  NotionTaskItem,
+  NotionTaskList,
+  NotionToggle,
+  createNotionPlaceholder,
+} from './extensions';
+import { NotionBubbleToolbar } from './NotionBubbleToolbar';
+import { SlashCommandMenu } from './SlashCommandMenu';
 
 const MIN_HEIGHT: Record<'sm' | 'lg', string> = {
   sm: 'min-h-40',
-  lg: 'min-h-[280px]',
+  lg: 'min-h-[360px]',
 };
+
+export type RichTextMode = EditorToolbarVariant | 'notion';
 
 type RichTextEditorProps = {
   value: string;
   onChange: (html: string) => void;
   label: string;
-  variant?: EditorToolbarVariant;
+  variant?: RichTextMode;
   /** Borderless, padding-free surface for a document page. */
   plain?: boolean;
   minHeight?: 'sm' | 'lg';
@@ -39,28 +51,40 @@ export function RichTextEditor({
   minHeight = 'sm',
   stickyToolbar = false,
   stickyTopClass,
-  placeholder,
+  placeholder = "Type '/' for blocks, or start writing…",
   autoFocus = false,
   onAutoFocus,
   className,
 }: RichTextEditorProps) {
   const onChangeRef = useRef(onChange);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const isNotionPage = variant === 'notion';
 
   useEffect(() => {
     onChangeRef.current = onChange;
   }, [onChange]);
 
-  const editor = useEditor({
-    extensions: [
+  const extensions = useMemo(
+    () => [
       StarterKit.configure({
         heading: { levels: [1, 2, 3] },
         link: { openOnClick: false },
       }),
+      NotionTaskList,
+      NotionTaskItem,
+      NotionCallout,
+      NotionToggle,
       Table.configure({ resizable: false }),
       TableRow,
       TableHeader,
       TableCell,
+      createNotionPlaceholder(placeholder, "Type '/' for commands…"),
     ],
+    [placeholder],
+  );
+
+  const editor = useEditor({
+    extensions,
     content: value,
     editorProps: {
       attributes: {
@@ -92,11 +116,6 @@ export function RichTextEditor({
     onAutoFocusRef.current?.();
   }, [editor]);
 
-  const isEmpty = useEditorState({
-    editor,
-    selector: ({ editor: instance }) => instance?.isEmpty ?? true,
-  });
-
   return (
     <div
       className={cn(
@@ -104,25 +123,22 @@ export function RichTextEditor({
         className,
       )}
     >
-      <EditorToolbar
-        editor={editor}
-        variant={variant}
-        sticky={stickyToolbar}
-        stickyTopClass={stickyTopClass}
-      />
-      <div className="relative">
-        <EditorContent editor={editor} />
-        {placeholder && isEmpty ? (
-          <p
-            aria-hidden
-            className={cn(
-              'pointer-events-none absolute select-none text-base leading-[1.7] text-muted',
-              plain ? 'inset-x-0 top-0' : 'top-4 right-5 left-5',
-            )}
-          >
-            {placeholder}
-          </p>
+      {isNotionPage ? null : (
+        <EditorToolbar
+          editor={editor}
+          variant={variant}
+          sticky={stickyToolbar}
+          stickyTopClass={stickyTopClass}
+        />
+      )}
+
+      <div ref={surfaceRef} className="relative">
+        {isNotionPage ? <NotionBubbleToolbar editor={editor} /> : null}
+        {isNotionPage && plain ? (
+          <BlockGutterMenu editor={editor} containerRef={surfaceRef} />
         ) : null}
+        <SlashCommandMenu editor={editor} />
+        <EditorContent editor={editor} />
       </div>
     </div>
   );

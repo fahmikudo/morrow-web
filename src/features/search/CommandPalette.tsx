@@ -144,7 +144,7 @@ export function CommandPalette() {
             id="palette-results"
             role="listbox"
             aria-label="Search results"
-            className="max-h-[60vh] overflow-y-auto p-2"
+            className="paper-scroll max-h-[60vh] overflow-y-auto p-2"
           >
             {trimmed.length === 1 ? (
               <li className="px-3 py-6 text-center text-sm text-muted">Keep typing to search.</li>

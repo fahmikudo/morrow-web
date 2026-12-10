@@ -90,11 +90,11 @@ export function TasksPage() {
         description="Everything that needs to happen, filtered the way you think."
         actions={
           <>
-            <Button variant="ghost" onPress={() => navigate('/projects')}>
+            <Button size="sm" variant="secondary" onPress={() => navigate('/projects')}>
               <FolderKanban className="size-4" aria-hidden />
               Projects
             </Button>
-            <Button onPress={openCreate}>
+            <Button size="sm" onPress={openCreate}>
               <Plus className="size-4" aria-hidden />
               New task
             </Button>
@@ -103,7 +103,7 @@ export function TasksPage() {
       />
 
       <InsightStrip
-        className="mb-4"
+        className="mb-5"
         items={[
           { label: 'Open tasks', value: insights.open, hint: 'still to do' },
           {
@@ -134,7 +134,7 @@ export function TasksPage() {
                 <Tabs.Tab
                   key={tab.id}
                   id={tab.id}
-                  className="min-w-0 flex-1 px-2 text-[13px] sm:px-4"
+                  className="min-w-0 flex-1 px-1.5 text-xs whitespace-nowrap sm:px-4 sm:text-[13px]"
                 >
                   {tab.label}
                   <Tabs.Indicator />

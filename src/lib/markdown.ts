@@ -24,6 +24,7 @@ const ALLOWED_TAGS = new Set([
   'CODE',
   'STRONG',
   'EM',
+  'U',
   'S',
   'A',
   'HR',
@@ -34,6 +35,8 @@ const ALLOWED_TAGS = new Set([
   'TR',
   'TH',
   'TD',
+  'DETAILS',
+  'SUMMARY',
 ]);
 
 /** Tags that must never reach the note HTML, even as text. */
@@ -224,6 +227,51 @@ function sanitizeFragment(source: Node, document: Document): DocumentFragment {
 
     if (DROPPED_TAGS.has(tag)) continue;
 
+    // Convert GFM checkbox `<li><input type="checkbox">...</li>` into Notion taskItem
+    if (tag === 'LI') {
+      const checkbox = [...element.children].find(
+        (el) => el.tagName.toUpperCase() === 'INPUT' && el.getAttribute('type') === 'checkbox',
+      );
+      if (checkbox || element.getAttribute('data-type') === 'taskItem') {
+        const checked = checkbox
+          ? checkbox.hasAttribute('checked')
+          : element.getAttribute('data-checked') === 'true';
+        const li = document.createElement('li');
+        li.setAttribute('data-type', 'taskItem');
+        li.setAttribute('data-checked', checked ? 'true' : 'false');
+        const inner = sanitizeFragment(element, document);
+        const wrapper = document.createElement('div');
+        wrapper.className = 'notion-task-content';
+        const hasBlock = [...inner.childNodes].some(
+          (n) => n.nodeType === 1 && (n as HTMLElement).tagName === 'P',
+        );
+        if (hasBlock) {
+          wrapper.appendChild(inner);
+        } else {
+          const p = document.createElement('p');
+          p.appendChild(inner);
+          // Trim leading space left behind after `<input type="checkbox"> `
+          if (p.firstChild?.nodeType === 3 && p.firstChild.textContent) {
+            p.firstChild.textContent = p.firstChild.textContent.replace(/^\s+/, '');
+          }
+          wrapper.appendChild(p);
+        }
+        li.appendChild(wrapper);
+        fragment.appendChild(li);
+        continue;
+      }
+    }
+
+    if (tag === 'DIV' && element.getAttribute('data-type') === 'callout') {
+      const tone = element.getAttribute('data-tone') || 'info';
+      const callout = document.createElement('div');
+      callout.setAttribute('data-type', 'callout');
+      callout.setAttribute('data-tone', ['info', 'tip', 'warning'].includes(tone) ? tone : 'info');
+      callout.appendChild(sanitizeFragment(element, document));
+      fragment.appendChild(callout);
+      continue;
+    }
+
     const mapped = tag === 'H4' || tag === 'H5' || tag === 'H6' ? 'H3' : tag === 'DEL' ? 'S' : tag;
 
     if (!ALLOWED_TAGS.has(mapped)) {
@@ -232,6 +280,11 @@ function sanitizeFragment(source: Node, document: Document): DocumentFragment {
     }
 
     const output = document.createElement(mapped.toLowerCase());
+
+    if (mapped === 'DETAILS') {
+      output.setAttribute('data-type', 'toggle');
+      if (element.hasAttribute('open')) output.setAttribute('open', 'open');
+    }
 
     if (mapped === 'A') {
       const href = sanitizeHref(element.getAttribute('href'));
@@ -255,6 +308,12 @@ function sanitizeFragment(source: Node, document: Document): DocumentFragment {
     }
 
     output.appendChild(sanitizeFragment(element, document));
+    if (
+      mapped === 'UL' &&
+      [...output.children].some((child) => child.getAttribute('data-type') === 'taskItem')
+    ) {
+      output.setAttribute('data-type', 'taskList');
+    }
     fragment.appendChild(output);
   }
 
@@ -290,6 +349,28 @@ const turndown = new TurndownService({
 turndown.addRule('strikethrough', {
   filter: ['del', 's'],
   replacement: (content) => `~~${content}~~`,
+});
+
+turndown.addRule('taskItem', {
+  filter: (node) =>
+    node.nodeName === 'LI' && (node as HTMLElement).getAttribute('data-type') === 'taskItem',
+  replacement: (content, node) => {
+    const checked = (node as HTMLElement).getAttribute('data-checked') === 'true';
+    const cleaned = content.trim().replace(/\n+/g, '\n    ');
+    return `- [${checked ? 'x' : ' '}] ${cleaned}\n`;
+  },
+});
+
+turndown.addRule('callout', {
+  filter: (node) =>
+    node.nodeName === 'DIV' && (node as HTMLElement).getAttribute('data-type') === 'callout',
+  replacement: (content) => {
+    const lines = content
+      .trim()
+      .split('\n')
+      .map((line) => `> ${line}`);
+    return `\n\n${lines.join('\n')}\n\n`;
+  },
 });
 
 function tableCellMarkdown(cell: HTMLElement | undefined): string {

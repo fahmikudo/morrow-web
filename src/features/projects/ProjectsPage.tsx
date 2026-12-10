@@ -56,7 +56,7 @@ export function ProjectsPage() {
         title="Projects"
         description="Focused workspaces for work that has a concrete outcome."
         actions={
-          <Button onPress={() => setIsFormOpen(true)}>
+          <Button size="sm" onPress={() => setIsFormOpen(true)}>
             <Plus className="size-4" aria-hidden />
             New project
           </Button>
@@ -64,7 +64,7 @@ export function ProjectsPage() {
       />
 
       <InsightStrip
-        className="mb-4"
+        className="mb-5"
         items={[
           { label: 'Active projects', value: insights.active, hint: 'in progress' },
           {

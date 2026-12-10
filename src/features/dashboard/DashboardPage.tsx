@@ -65,7 +65,7 @@ export function DashboardPage() {
   const header = (
     <PageHeader
       title="Dashboard"
-      description={`Week of ${formatDate(week.start)} – ${formatDate(week.end)} · everything across areas, projects, tasks, habits and notes.`}
+      description={`Week of ${formatDate(week.start)} – ${formatDate(week.end)} · overview across your workspace.`}
     />
   );
 
@@ -112,7 +112,7 @@ export function DashboardPage() {
     <>
       {header}
 
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
         <StatTile
           label="Open tasks"
           value={view.stats.openTasks}

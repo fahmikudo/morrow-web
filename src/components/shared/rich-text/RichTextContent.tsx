@@ -20,7 +20,7 @@ export function RichTextContent({ html, fallback, className }: RichTextContentPr
 
   return (
     <div
-      className={cn('rich-text text-sm leading-relaxed', className)}
+      className={cn('rich-text rich-text--readonly text-sm leading-relaxed', className)}
       dangerouslySetInnerHTML={{ __html: markup }}
     />
   );

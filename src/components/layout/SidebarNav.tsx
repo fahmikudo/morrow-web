@@ -2,8 +2,7 @@ import { NavLink } from 'react-router';
 import {
   BookOpen,
   CalendarDays,
-  ChevronsLeft,
-  ChevronsRight,
+  FileText,
   FolderKanban,
   Inbox,
   LayoutDashboard,
@@ -18,6 +17,7 @@ import { SidebarAreaRail, SidebarSpaces } from '@/components/layout/SidebarSpace
 import { useMediaQuery } from '@/components/layout/use-media-query';
 import { useAreas } from '@/features/areas/queries';
 import { useInboxItems } from '@/features/inbox/queries';
+import { useNotes } from '@/features/knowledge/queries';
 import { useProfile } from '@/features/profile/queries';
 import { useProjects } from '@/features/projects/queries';
 import { cn } from '@/lib/cn';
@@ -26,84 +26,87 @@ import { useUiStore } from '@/stores/ui-store';
 
 type NavItem = { to: string; label: string; icon: typeof Sun; module: string };
 
-const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
-  {
-    label: 'Home',
-    items: [
-      { to: '/today', label: 'Today', icon: Sun, module: 'today' },
-      { to: '/inbox', label: 'Inbox', icon: Inbox, module: 'inbox' },
-    ],
-  },
-  {
-    label: 'Work',
-    items: [
-      { to: '/tasks', label: 'Tasks', icon: SquareCheck, module: 'tasks' },
-      { to: '/habits', label: 'Habits', icon: Repeat, module: 'habits' },
-      { to: '/knowledge', label: 'Knowledge', icon: BookOpen, module: 'knowledge' },
-    ],
-  },
-  {
-    label: 'Plan',
-    items: [
-      { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, module: 'dashboard' },
-      { to: '/calendar', label: 'Calendar', icon: CalendarDays, module: 'calendar' },
-    ],
-  },
+const PRIMARY_ITEMS: NavItem[] = [
+  { to: '/today', label: 'Today', icon: Sun, module: 'today' },
+  { to: '/inbox', label: 'Inbox', icon: Inbox, module: 'inbox' },
+  { to: '/calendar', label: 'Calendar', icon: CalendarDays, module: 'calendar' },
+  { to: '/tasks', label: 'Tasks', icon: SquareCheck, module: 'tasks' },
+  { to: '/habits', label: 'Habits', icon: Repeat, module: 'habits' },
+  { to: '/knowledge', label: 'Notes', icon: BookOpen, module: 'knowledge' },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, module: 'dashboard' },
 ];
 
-const IDLE_LINK = 'text-muted hover:bg-surface-secondary hover:text-foreground';
-const ACTIVE_LINK = 'bg-accent-soft text-accent';
+const IDLE_SHELL_LINK =
+  'text-[var(--shell-muted)] hover:bg-[var(--shell-hover)] hover:text-white';
+const ACTIVE_SHELL_LINK = 'bg-[var(--shell-active)] text-white';
 
 export function SidebarNav() {
   const isCollapsed = useUiStore((state) => state.isSidebarCollapsed);
-  const toggleSidebar = useUiStore((state) => state.toggleSidebar);
   const isWide = useMediaQuery('(min-width: 1024px)');
   const showLabels = isWide && !isCollapsed;
 
   const { data: inboxItems } = useInboxItems();
   const { data: areas } = useAreas();
   const { data: projects } = useProjects();
+  const { data: notes } = useNotes();
   const { data: profile } = useProfile();
 
   const inboxCount = inboxItems?.length ?? 0;
   const areaList = areas ?? [];
   const projectList = projects ?? [];
+  const recentNotes = [...(notes ?? [])]
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, 4);
 
   return (
     <aside
       className={cn(
-        'motion-sidebar sticky top-12 z-20 hidden h-[calc(100dvh-3rem)] shrink-0 flex-col border-r border-border bg-surface/50 md:flex',
-        showLabels ? 'w-16 lg:w-64' : 'w-16',
+        'motion-sidebar hidden shrink-0 flex-col bg-[var(--shell-bg)] text-[var(--shell-fg)] md:flex',
+        showLabels ? 'w-14 lg:w-56' : 'w-14',
       )}
     >
-      <ScrollShadow
-        hideScrollBar
-        className={cn(
-          'flex min-h-0 flex-1 flex-col gap-0.5 py-3',
-          showLabels ? 'px-2' : 'px-2',
-        )}
-      >
+      <ScrollShadow hideScrollBar className="flex min-h-0 flex-1 flex-col gap-0.5 px-2 py-1.5">
         {showLabels ? (
           <>
-            {NAV_GROUPS.map((group, index) => (
-              <div key={group.label} className={cn('flex flex-col gap-0.5', index > 0 && 'mt-3')}>
-                <p className="px-2 pb-1 text-[10px] font-medium tracking-wide text-muted uppercase">
-                  {group.label}
-                </p>
-                {group.items.map((item) => (
-                  <SidebarLink
-                    key={item.to}
-                    item={item}
-                    count={item.to === '/inbox' ? inboxCount : 0}
-                    showLabels
-                  />
+            <div className="flex flex-col gap-0.5">
+              {PRIMARY_ITEMS.map((item) => (
+                <SidebarLink
+                  key={item.to}
+                  item={item}
+                  count={item.to === '/inbox' ? inboxCount : 0}
+                  showLabels
+                />
+              ))}
+            </div>
+
+            {recentNotes.length > 0 ? (
+              <div className="mt-4 flex flex-col gap-0.5">
+                <div className="flex items-center justify-between px-2.5 pb-1">
+                  <span className="text-[11px] font-medium text-[var(--shell-muted)]">
+                    Recent
+                  </span>
+                </div>
+                {recentNotes.map((note) => (
+                  <NavLink
+                    key={note.id}
+                    to={`/knowledge/${note.id}`}
+                    className={({ isActive }) =>
+                      cn(
+                        'flex h-7 items-center gap-2 rounded-lg px-2.5 text-xs transition-colors',
+                        isActive ? ACTIVE_SHELL_LINK : IDLE_SHELL_LINK,
+                      )
+                    }
+                  >
+                    <FileText className="size-3.5 shrink-0 text-amber-300/80" aria-hidden />
+                    <span className="truncate">{note.title || 'Untitled note'}</span>
+                  </NavLink>
                 ))}
               </div>
-            ))}
+            ) : null}
 
-            <div className="mt-3 flex flex-col gap-0.5">
-              <div className="flex items-center justify-between pr-1 pl-2">
-                <span className="text-[10px] font-medium tracking-wide text-muted uppercase">
+            <div className="mt-4 flex flex-col gap-0.5">
+              <div className="flex items-center justify-between pr-1 pl-2.5 pb-0.5">
+                <span className="text-[11px] font-medium text-[var(--shell-muted)]">
                   Spaces
                 </span>
                 <div className="flex items-center gap-0.5">
@@ -122,7 +125,7 @@ export function SidebarNav() {
         ) : (
           <>
             <div className="flex flex-col items-center gap-1">
-              {NAV_GROUPS.flatMap((group) => group.items).map((item) => (
+              {PRIMARY_ITEMS.map((item) => (
                 <SidebarLink
                   key={item.to}
                   item={item}
@@ -132,7 +135,7 @@ export function SidebarNav() {
               ))}
             </div>
 
-            <div className="mt-2 flex flex-col items-center gap-1 border-t border-border pt-2">
+            <div className="mt-2 flex flex-col items-center gap-1 border-t border-[var(--shell-border)] pt-2">
               <IconLink
                 to="/projects"
                 label="All projects"
@@ -146,70 +149,45 @@ export function SidebarNav() {
         )}
       </ScrollShadow>
 
-      <div className="border-t border-border p-2">
+      <div className="border-t border-[var(--shell-border)] p-2">
         <div
           className={cn(
-            'flex items-center gap-2 rounded-md px-1.5 py-1.5',
-            showLabels ? '' : 'justify-center',
+            'flex items-center gap-2 rounded-lg px-2 py-1.5',
+            showLabels ? '' : 'justify-center px-0',
           )}
         >
-          <Avatar className="size-7 shrink-0">
-            <Avatar.Fallback>{initials(profile?.name ?? 'Morrow')}</Avatar.Fallback>
+          <Avatar className="size-6 shrink-0 ring-1 ring-white/15">
+            <Avatar.Fallback className="bg-sky-600 text-[10px] font-semibold text-white">
+              {initials(profile?.name ?? 'Morrow')}
+            </Avatar.Fallback>
           </Avatar>
           {showLabels ? (
             <div className="min-w-0">
-              <p className="truncate text-xs font-medium text-foreground">
+              <p className="truncate text-xs font-medium text-white">
                 {profile?.name ?? 'Morrow'}
               </p>
-              <p className="truncate text-[10px] text-muted">
+              <p className="truncate text-[10px] text-[var(--shell-muted)]">
                 {profile?.email ?? 'Local workspace'}
               </p>
             </div>
           ) : null}
         </div>
 
-        <div
-          className={cn(
-            'mt-1 flex items-center gap-1',
-            showLabels ? 'justify-between' : 'flex-col justify-center',
-          )}
-        >
+        <div className={cn('mt-1 flex items-center', !showLabels && 'justify-center')}>
           <NavLink
             to="/settings"
             aria-label="Settings"
             className={({ isActive }) =>
               cn(
-                'flex items-center rounded-md text-[13px] font-medium transition-colors',
-                showLabels ? 'h-8 flex-1 gap-2.5 px-2' : 'size-10 justify-center',
-                isActive ? ACTIVE_LINK : IDLE_LINK,
+                'flex items-center rounded-lg text-[13px] font-medium transition-colors',
+                showLabels ? 'h-8 w-full gap-2.5 px-2.5' : 'size-9 justify-center',
+                isActive ? ACTIVE_SHELL_LINK : IDLE_SHELL_LINK,
               )
             }
           >
             <Settings2 className="size-4 shrink-0" aria-hidden />
             {showLabels ? <span className="truncate">Settings</span> : null}
           </NavLink>
-
-          {isWide ? (
-            <Tooltip delay={200}>
-              <Tooltip.Trigger>
-                <button
-                  type="button"
-                  onClick={toggleSidebar}
-                  aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                  className="flex size-10 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-secondary hover:text-foreground"
-                >
-                  {isCollapsed ? (
-                    <ChevronsRight className="size-4" aria-hidden />
-                  ) : (
-                    <ChevronsLeft className="size-4" aria-hidden />
-                  )}
-                </button>
-              </Tooltip.Trigger>
-              <Tooltip.Content placement="right">
-                {isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              </Tooltip.Content>
-            </Tooltip>
-          ) : null}
         </div>
       </div>
     </aside>
@@ -234,16 +212,16 @@ function SidebarLink({
       data-module={item.module}
       className={({ isActive }) =>
         cn(
-          'nav-module flex items-center rounded-md text-[13px] font-medium transition-colors',
-          showLabels ? 'h-8 w-full gap-2.5 px-2' : 'size-10 justify-center',
-          isActive ? 'nav-module-active' : IDLE_LINK,
+          'shell-module flex items-center rounded-lg text-[13px] font-medium transition-colors',
+          showLabels ? 'h-8 w-full gap-2.5 px-2.5' : 'size-9 justify-center',
+          isActive ? 'shell-module-active' : IDLE_SHELL_LINK,
         )
       }
     >
-      <Icon className="nav-module-icon size-4 shrink-0" aria-hidden />
+      <Icon className="shell-module-icon size-4 shrink-0" aria-hidden />
       {showLabels ? <span className="truncate">{item.label}</span> : null}
       {showLabels && count > 0 ? (
-        <span className="nav-module-badge ml-auto rounded-full px-1.5 text-[10px] font-semibold">
+        <span className="ml-auto rounded-full bg-white/[0.08] px-1.5 text-[10px] font-semibold text-white/85 tabular-nums">
           {count}
         </span>
       ) : null}
@@ -280,13 +258,13 @@ function IconLink({
           data-module={module}
           className={({ isActive }) =>
             cn(
-              'flex size-6 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-secondary hover:text-foreground',
-              module && 'nav-module',
-              isActive && (module ? 'nav-module-active' : 'text-accent'),
+              'flex size-6 items-center justify-center rounded-md text-[var(--shell-muted)] transition-colors hover:bg-[var(--shell-hover)] hover:text-white',
+              module && 'shell-module',
+              isActive && (module ? 'shell-module-active' : ACTIVE_SHELL_LINK),
             )
           }
         >
-          <Icon className={cn('size-3.5', module && 'nav-module-icon')} aria-hidden />
+          <Icon className={cn('size-3.5', module && 'shell-module-icon')} aria-hidden />
         </NavLink>
       </Tooltip.Trigger>
       <Tooltip.Content placement="top">{label}</Tooltip.Content>

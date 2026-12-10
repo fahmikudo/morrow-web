@@ -5,6 +5,7 @@ import { Button, ProgressBar } from '@heroui/react';
 import { AreaIcon } from '@/components/shared/AreaIcon';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
+import { InsightStrip } from '@/components/shared/InsightStrip';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { SkeletonList } from '@/components/shared/SkeletonList';
 import { useNotes } from '@/features/knowledge/queries';
@@ -37,17 +38,30 @@ export function AreasPage() {
   const tasks = tasksQuery.data ?? [];
   const notes = notesQuery.data ?? [];
 
+  const activeProjectsCount = projects.filter((p) => p.status === 'active').length;
+  const openTasksCount = tasks.filter((t) => t.status !== 'done').length;
+
   return (
     <>
       <PageHeader
         title="Areas"
-        description="Spaces that group projects, tasks and notes by part of life."
+        description="Spaces that group projects, tasks, and notes by part of life."
         actions={
-          <Button onPress={() => setIsFormOpen(true)}>
+          <Button size="sm" onPress={() => setIsFormOpen(true)}>
             <Plus className="size-4" aria-hidden />
             New area
           </Button>
         }
+      />
+
+      <InsightStrip
+        className="mb-5"
+        items={[
+          { label: 'Areas', value: areas.length, hint: 'life spaces' },
+          { label: 'Active projects', value: activeProjectsCount, tone: 'accent', hint: 'across areas' },
+          { label: 'Open tasks', value: openTasksCount, hint: 'still to do' },
+          { label: 'Notes', value: notes.length, hint: 'linked context' },
+        ]}
       />
 
       {isPending ? <SkeletonList rows={3} /> : null}
@@ -80,16 +94,16 @@ export function AreasPage() {
               <Link
                 key={area.id}
                 to={`/areas/${area.id}`}
-                className="motion-card surface-card relative flex flex-col gap-3 overflow-hidden pl-5 hover:border-accent/50"
+                className="motion-card relative flex flex-col gap-3 overflow-hidden rounded-2xl bg-surface-secondary/75 p-4 pl-5 transition-colors hover:bg-surface-secondary"
               >
                 <span
                   className={cn('absolute inset-y-0 left-0 w-1', AREA_TONE_STRIPE[area.tone])}
                   aria-hidden
                 />
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2.5">
                   <span
                     className={cn(
-                      'flex size-8 items-center justify-center rounded-lg',
+                      'flex size-8 shrink-0 items-center justify-center rounded-xl',
                       AREA_TONE_TILE[area.tone],
                     )}
                   >
@@ -104,7 +118,7 @@ export function AreasPage() {
                   {area.description?.trim() ? area.description : 'No description yet.'}
                 </p>
 
-                <div className="mt-auto flex flex-col gap-1.5">
+                <div className="mt-auto flex flex-col gap-1.5 pt-1">
                   <ProgressBar
                     aria-label={`Progress for ${area.name}`}
                     value={summary.percent}
@@ -114,9 +128,11 @@ export function AreasPage() {
                       <ProgressBar.Fill />
                     </ProgressBar.Track>
                   </ProgressBar>
-                  <div className="flex items-center justify-between gap-2 text-xs text-muted">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted tabular-nums">
                     <span>
-                      {summary.projects} projects · {summary.openTasks} open · {summary.notes} notes
+                      {summary.projects} {summary.projects === 1 ? 'project' : 'projects'} ·{' '}
+                      {summary.openTasks} open · {summary.notes}{' '}
+                      {summary.notes === 1 ? 'note' : 'notes'}
                     </span>
                     <span>{summary.percent}%</span>
                   </div>

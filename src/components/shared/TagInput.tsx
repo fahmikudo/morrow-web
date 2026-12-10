@@ -27,7 +27,7 @@ export function TagInput({ tags, onChange }: TagInputProps) {
       >
         <Input
           aria-label="Add a tag"
-          placeholder="Add a tag and press Enter"
+          placeholder="Add tag, press Enter…"
           onKeyDown={(event) => {
             if (event.key === 'Enter' || event.key === ',') {
               event.preventDefault();

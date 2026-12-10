@@ -19,22 +19,28 @@ type TaskRowProps = {
 };
 
 export function TaskRow({ task, projectName, area, onEdit, onDelete }: TaskRowProps) {
+  const selectedTaskId = useUiStore((state) => state.selectedTaskId);
   const openTaskPanel = useUiStore((state) => state.openTaskPanel);
   const updateTask = useUpdateTask();
   const isDone = task.status === 'done';
   const overdue = isOverdue(task);
   const isSubtask = Boolean(task.parentId);
+  const isSelected = selectedTaskId === task.id;
   const timeLabel = taskTimeLabel(task.startTime, task.endTime);
 
   return (
     <div
       className={cn(
-        'flex items-start gap-3 rounded-xl border border-border bg-surface p-3',
-        isSubtask && 'ml-6 border-l-2 border-l-border',
+        'group flex items-start gap-3 rounded-xl px-3.5 py-2.5 transition-colors duration-150',
+        isSelected
+          ? 'bg-surface ring-[1.5px] ring-foreground shadow-xs'
+          : 'bg-surface-secondary/70 hover:bg-surface-secondary',
+        isSubtask && 'ml-6',
       )}
     >
       <div className="pt-0.5">
         <Checkbox
+          data-priority={task.priority}
           isSelected={isDone}
           onChange={(selected) =>
             updateTask.mutate({
@@ -70,32 +76,60 @@ export function TaskRow({ task, projectName, area, onEdit, onDelete }: TaskRowPr
           >
             {task.title}
           </span>
+          {timeLabel ? (
+            <span
+              className={cn(
+                'ml-auto hidden shrink-0 text-xs font-medium tabular-nums sm:inline',
+                overdue ? 'text-danger' : 'text-muted',
+              )}
+            >
+              {timeLabel}
+            </span>
+          ) : null}
         </span>
-        <span className="mt-1 flex flex-wrap items-center gap-1.5">
-          <StatusTag status={task.status} />
-          <PriorityTag priority={task.priority} />
-          {task.labels.slice(0, 2).map((label) => (
-            <AppTag key={label}>{label}</AppTag>
-          ))}
-          {task.labels.length > 2 ? <AppTag>+{task.labels.length - 2}</AppTag> : null}
+
+        <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          {task.status === 'in_progress' ? <StatusTag status={task.status} /> : null}
+          {task.priority !== 'low' ? <PriorityTag priority={task.priority} /> : null}
           {projectName ? (
             <AppTag variant="accent">{projectName}</AppTag>
           ) : area ? (
             <AreaBadge area={area} />
           ) : null}
+          {task.labels.slice(0, 2).map((label) => (
+            <AppTag key={label} className="bg-surface text-muted">
+              {label}
+            </AppTag>
+          ))}
+          {task.labels.length > 2 ? (
+            <AppTag className="bg-surface text-muted">+{task.labels.length - 2}</AppTag>
+          ) : null}
           {task.syncToPepy ? <AppTag variant="accent">Pepy</AppTag> : null}
           {task.dueDate ? (
-            <span className={cn('text-xs', overdue ? 'text-danger' : 'text-muted')}>
+            <span
+              className={cn(
+                'text-xs font-medium tabular-nums',
+                overdue ? 'text-danger' : 'text-muted',
+              )}
+            >
               {dueLabel(task.dueDate)}
             </span>
           ) : null}
-          {timeLabel ? <span className="text-xs text-muted">{timeLabel}</span> : null}
+          {timeLabel ? (
+            <span className="text-xs text-muted tabular-nums sm:hidden">{timeLabel}</span>
+          ) : null}
         </span>
       </button>
 
       {onEdit || onDelete ? (
         <Dropdown>
-          <Button isIconOnly size="sm" variant="ghost" aria-label={`Actions for ${task.title}`}>
+          <Button
+            isIconOnly
+            size="sm"
+            variant="ghost"
+            aria-label={`Actions for ${task.title}`}
+            className="size-7 rounded-full text-muted opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+          >
             <Ellipsis className="size-4" aria-hidden />
           </Button>
           <Dropdown.Popover placement="bottom end" className="min-w-44">

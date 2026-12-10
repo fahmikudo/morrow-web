@@ -84,11 +84,13 @@ export function ProjectDetailPage() {
         items={[{ label: 'Projects', to: '/projects' }, { label: project.name }]}
       />
 
-      <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <header className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-xs text-muted">{project.key}</span>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">{project.name}</h1>
+            <h1 className="text-[26px] leading-8 font-bold tracking-[-0.025em] text-foreground">
+              {project.name}
+            </h1>
             <ProjectStatusTag status={project.status} />
           </div>
           <RichTextContent
@@ -97,15 +99,16 @@ export function ProjectDetailPage() {
             className="mt-1 max-w-2xl text-sm"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" onPress={() => setIsTaskFormOpen(true)}>
+        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:pt-0.5">
+          <Button size="sm" variant="secondary" onPress={() => setIsTaskFormOpen(true)}>
             <Plus className="size-4" aria-hidden />
             Add task
           </Button>
-          <Button variant="secondary" onPress={() => setIsEditOpen(true)}>
+          <Button size="sm" variant="secondary" onPress={() => setIsEditOpen(true)}>
             Edit
           </Button>
           <Button
+            size="sm"
             variant={isArchived ? 'secondary' : 'ghost'}
             onPress={() => setIsArchiveOpen(true)}
             className={isArchived ? undefined : 'text-muted'}

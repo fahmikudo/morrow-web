@@ -1,18 +1,19 @@
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { Button, Input, ListBox, Select, TextField } from '@heroui/react';
 import type { InboxItemType } from '@/types';
 import { useCreateInboxItem } from './queries';
 
 const TYPE_OPTIONS: Array<{ id: InboxItemType; label: string }> = [
-  { id: 'note', label: 'Note' },
   { id: 'task', label: 'Task' },
+  { id: 'note', label: 'Note' },
   { id: 'idea', label: 'Idea' },
 ];
 
 export function InboxComposer() {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
-  const [type, setType] = useState<InboxItemType>('note');
+  const [type, setType] = useState<InboxItemType>('task');
   const [showDetails, setShowDetails] = useState(false);
   const createItem = useCreateInboxItem();
 
@@ -37,18 +38,21 @@ export function InboxComposer() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="surface-card flex flex-col gap-3">
+    <form
+      onSubmit={handleSubmit}
+      className="flex flex-col gap-2 rounded-2xl bg-surface-secondary/75 p-2.5"
+    >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <TextField value={title} onChange={setTitle} className="flex-1">
-          <Input placeholder="Capture a thought, task, or idea…" aria-label="Inbox item title" />
+          <Input placeholder="Capture a task, note, or idea…" aria-label="Inbox item title" />
         </TextField>
 
         <div className="flex items-center gap-2">
           <Select
             value={type}
-            onChange={(value) => setType((value as InboxItemType | null) ?? 'note')}
+            onChange={(value) => setType((value as InboxItemType | null) ?? 'task')}
             aria-label="Inbox item type"
-            className="w-32"
+            className="w-28"
           >
             <Select.Trigger>
               <Select.Value />
@@ -67,6 +71,7 @@ export function InboxComposer() {
           </Select>
 
           <Button type="submit" isDisabled={!canSubmit} isPending={createItem.isPending}>
+            <Plus className="size-4" aria-hidden />
             Add
           </Button>
         </div>
@@ -74,15 +79,15 @@ export function InboxComposer() {
 
       {showDetails ? (
         <TextField value={content} onChange={setContent}>
-          <Input placeholder="Optional details" aria-label="Inbox item details" />
+          <Input placeholder="Optional details…" aria-label="Inbox item details" />
         </TextField>
       ) : (
         <button
           type="button"
           onClick={() => setShowDetails(true)}
-          className="self-start text-xs text-muted underline-offset-2 hover:text-foreground hover:underline"
+          className="self-start px-1.5 text-xs text-muted underline-offset-2 hover:text-foreground hover:underline"
         >
-          Add details
+          + Add details
         </button>
       )}
     </form>

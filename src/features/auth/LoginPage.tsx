@@ -2,34 +2,13 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Input, Label, TextField } from '@heroui/react';
-import { BookOpen, CalendarDays, Repeat, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Flame, Sparkles, SquareCheck, TriangleAlert } from 'lucide-react';
 import { apiBaseUrl, isServerMode } from '@/services';
 import { ApiError } from '@/services/http/client';
 import { createAuthClient } from '@/services/http/auth';
 import { clearSnapshotCache } from '@/services/http/snapshot';
 
 type AuthMode = 'login' | 'register';
-
-const FEATURES = [
-  {
-    icon: CalendarDays,
-    title: 'Plan the day',
-    copy: 'Tasks, projects, and calendar in one place.',
-    tone: 'text-module-tasks',
-  },
-  {
-    icon: Repeat,
-    title: 'Keep momentum',
-    copy: 'Time boxes and habits that carry the week forward.',
-    tone: 'text-module-habits',
-  },
-  {
-    icon: BookOpen,
-    title: 'Grow your context',
-    copy: 'Knowledge stays linked to the work it belongs to.',
-    tone: 'text-module-knowledge',
-  },
-] as const;
 
 export function LoginPage({ mode = 'login' }: { mode?: AuthMode }) {
   const navigate = useNavigate();
@@ -72,79 +51,120 @@ export function LoginPage({ mode = 'login' }: { mode?: AuthMode }) {
   };
 
   return (
-    <div className="grid min-h-dvh bg-background text-foreground lg:grid-cols-[1.05fr_1fr]">
-      <aside className="relative hidden min-h-dvh flex-col justify-between overflow-hidden bg-[#071a2b] p-10 text-white lg:flex xl:p-14">
-        <div
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_18%,rgba(56,189,248,0.3),transparent_36%),radial-gradient(circle_at_88%_82%,rgba(52,168,83,0.24),transparent_42%)]"
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.16] [background-image:linear-gradient(rgba(255,255,255,.1)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.1)_1px,transparent_1px)] [background-size:44px_44px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
-          aria-hidden
-        />
-        <div className="relative">
-          <img
-            src="/brand/morrow-logo-dark.svg"
-            alt="Morrow — Build a Better Tomorrow"
-            className="w-[360px] max-w-full"
-          />
-          <p className="mt-10 max-w-md text-sm leading-relaxed text-white/70">
-            One calm home for the work that matters — so the next step is always clear.
-          </p>
+    <div className="min-h-dvh bg-[#07090D] p-3 text-white sm:p-5">
+      <div className="mx-auto grid min-h-[calc(100dvh-1.5rem)] max-w-6xl gap-4 sm:min-h-[calc(100dvh-2.5rem)] lg:grid-cols-[1.08fr_0.92fr]">
+        {/* Obsidian editorial brand showcase */}
+        <aside className="hidden flex-col justify-between rounded-3xl border border-white/10 bg-[#10131A] p-10 lg:flex xl:p-12">
+          <div>
+            <div className="flex items-center justify-between">
+              <Link
+                to="/welcome"
+                className="inline-flex items-center gap-2 rounded-full bg-white/[0.07] px-3 py-1.5 text-xs font-medium text-white/80 transition-colors hover:bg-white/[0.12] hover:text-white"
+              >
+                <ArrowLeft className="size-3.5" aria-hidden />
+                mrrw home
+              </Link>
+              <span className="rounded-full border border-white/10 px-2.5 py-0.5 font-mono text-[11px] text-white/60">
+                mrrw · personal workspace
+              </span>
+            </div>
 
-          <ul className="mt-10 flex max-w-md flex-col gap-5">
-            {FEATURES.map((feature) => {
-              const Icon = feature.icon;
-              return (
-                <li key={feature.title} className="flex items-start gap-3">
-                  <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.07]">
-                    <Icon className={`size-4 ${feature.tone}`} aria-hidden />
+            <div className="mt-10 flex items-center gap-3">
+              <img src="/brand/morrow-mark.svg" alt="" className="size-11" />
+              <div>
+                <p className="text-xl font-bold tracking-tight text-white">Morrow</p>
+                <p className="text-xs text-white/55">Plan · Focus · Grow</p>
+              </div>
+            </div>
+
+            <h2 className="mt-8 max-w-md text-3xl leading-[1.15] font-bold tracking-[-0.03em] text-white">
+              Your tasks, habits, calendar, and notes in one calm frame.
+            </h2>
+
+            {/* Tactile paper mini-preview inside the dark showcase */}
+            <div className="mt-8 rounded-2xl bg-white p-5 text-[#111318] shadow-2xl">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-base font-bold tracking-tight">Today</p>
+                  <p className="text-xs text-[#646b78]">Morning briefing</p>
+                </div>
+                <span className="rounded-full bg-sky-600 px-2.5 py-1 text-xs font-semibold text-white">
+                  10 Thu
+                </span>
+              </div>
+
+              <div className="mt-3.5 flex flex-wrap items-center gap-1.5 rounded-xl bg-[#f4f5f8] px-3 py-2 text-xs">
+                <span className="font-medium">You have</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 font-medium text-sky-800">
+                  <CalendarDays className="size-3" aria-hidden /> 2 events
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800">
+                  <Flame className="size-3" aria-hidden /> 3 habits
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800">
+                  <SquareCheck className="size-3" aria-hidden /> 4 tasks
+                </span>
+              </div>
+
+              <div className="mt-3 flex flex-col gap-1.5">
+                <div className="flex items-center justify-between rounded-xl bg-[#f4f5f8] px-3 py-2 text-xs">
+                  <span className="font-medium">Finalize Q4 architecture review</span>
+                  <span className="font-mono text-[11px] text-sky-700">09:30–11:00</span>
+                </div>
+                <div className="flex items-center justify-between rounded-xl bg-[#f4f5f8] px-3 py-2 text-xs">
+                  <span className="font-medium">Morning run · 5 km</span>
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                    7 in a row
                   </span>
-                  <span>
-                    <span className="block text-sm font-medium text-white">{feature.title}</span>
-                    <span className="mt-0.5 block text-xs leading-relaxed text-white/55">
-                      {feature.copy}
-                    </span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-
-        <p className="relative text-xs text-white/35">
-          Your workspace, on your server.
-        </p>
-      </aside>
-
-      <main className="flex min-h-dvh items-center justify-center px-4 py-10 sm:px-6">
-        <div className="w-full max-w-md">
-          <div className="mb-6 flex items-center gap-3 lg:hidden">
-            <img src="/brand/morrow-mark.svg" alt="" className="size-11 shrink-0" />
-            <div>
-              <p className="text-xl font-semibold text-foreground">Morrow</p>
-              <p className="text-xs text-muted">Build a Better Tomorrow.</p>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border bg-surface p-6 shadow-[0_24px_80px_-48px_rgba(15,23,42,0.45)] sm:p-8">
+          <div className="flex items-center justify-between text-xs text-white/45">
+            <span>Synced with Google Calendar, MCP agents & DeepSeek AI</span>
+            <span className="inline-flex items-center gap-1 text-amber-300/80">
+              <Sparkles className="size-3.5" aria-hidden /> mrrw
+            </span>
+          </div>
+        </aside>
+
+        {/* Crisp white paper auth card */}
+        <main className="flex items-center justify-center rounded-3xl bg-white px-5 py-10 text-[#111318] sm:px-10">
+          <div className="w-full max-w-sm">
+            <div className="mb-8 flex items-center justify-between lg:hidden">
+              <Link
+                to="/welcome"
+                className="inline-flex items-center gap-2 text-xs font-medium text-[#646b78] hover:text-[#111318]"
+              >
+                <ArrowLeft className="size-3.5" aria-hidden />
+                mrrw home
+              </Link>
+              <div className="flex items-center gap-2">
+                <img src="/brand/morrow-mark.svg" alt="" className="size-7" />
+                <span className="text-sm font-bold tracking-tight">Morrow</span>
+              </div>
+            </div>
+
             <div className="mb-7">
-              <p className="section-label">{isRegister ? 'New workspace' : 'Welcome back'}</p>
-              <h1 className="mt-2 text-2xl font-semibold tracking-tight">
-                {isRegister ? 'Create your account' : 'Sign in to Morrow'}
+              <span className="inline-flex items-center rounded-full bg-[#f4f5f8] px-3 py-1 text-xs font-medium text-[#646b78]">
+                {isRegister ? 'Create workspace' : 'Welcome back'}
+              </span>
+              <h1 className="mt-3 text-2xl font-bold tracking-[-0.025em] text-[#111318]">
+                {isRegister ? 'Start your Morrow workspace' : 'Sign in to Morrow'}
               </h1>
-              <p className="mt-2 text-sm leading-relaxed text-muted">
+              <p className="mt-1.5 text-sm text-[#646b78]">
                 {isRegister
-                  ? 'Start with an empty workspace and bring your work into focus.'
-                  : 'Pick up where you left off.'}
+                  ? 'Set up your account in seconds and bring your day into focus.'
+                  : 'Pick up right where you left off.'}
               </p>
             </div>
 
-            <form onSubmit={submit} className="flex flex-col gap-4">
+            <form onSubmit={submit} className="flex flex-col gap-4" data-theme="light">
               {isRegister ? (
                 <TextField value={name} onChange={setName}>
                   <Label>Name</Label>
-                  <Input autoComplete="name" autoFocus placeholder="Ada Lovelace" />
+                  <Input autoComplete="name" autoFocus placeholder="Raka Pratama" />
                 </TextField>
               ) : null}
 
@@ -154,7 +174,7 @@ export function LoginPage({ mode = 'login' }: { mode?: AuthMode }) {
                   type="email"
                   autoComplete="email"
                   autoFocus={!isRegister}
-                  placeholder="you@example.com"
+                  placeholder="you@mrrw.my.id"
                 />
               </TextField>
 
@@ -170,7 +190,7 @@ export function LoginPage({ mode = 'login' }: { mode?: AuthMode }) {
               {error ? (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-lg border border-danger/20 bg-danger-soft px-3 py-2.5 text-xs text-danger"
+                  className="flex items-start gap-2 rounded-xl bg-red-50 px-3 py-2.5 text-xs text-red-700"
                 >
                   <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                   <span>{error}</span>
@@ -180,7 +200,7 @@ export function LoginPage({ mode = 'login' }: { mode?: AuthMode }) {
               <Button
                 type="submit"
                 size="lg"
-                className="mt-1 w-full"
+                className="mt-1 w-full rounded-full bg-[#111318] text-white hover:bg-[#1e222b]"
                 isPending={isPending}
                 isDisabled={isPending || !email || !password}
               >
@@ -188,32 +208,32 @@ export function LoginPage({ mode = 'login' }: { mode?: AuthMode }) {
               </Button>
             </form>
 
-            <div className="mt-6 border-t border-border pt-5 text-center text-sm text-muted">
+            <div className="mt-6 border-t border-[#eaecf0] pt-5 text-center text-sm text-[#646b78]">
               {isRegister ? (
                 <>
                   Already have an account?{' '}
-                  <Link to="/login" className="font-medium text-accent hover:underline">
+                  <Link to="/login" className="font-semibold text-[#0369a1] hover:underline">
                     Sign in
                   </Link>
                 </>
               ) : (
                 <>
-                  New here?{' '}
-                  <Link to="/register" className="font-medium text-accent hover:underline">
+                  New to Morrow?{' '}
+                  <Link to="/register" className="font-semibold text-[#0369a1] hover:underline">
                     Create an account
                   </Link>
                 </>
               )}
             </div>
 
-            <p className="mt-4 text-center text-xs text-muted">
+            <p className="mt-4 text-center text-xs text-[#646b78]">
               <a href="/privacy.html" className="hover:underline">
                 Privacy Policy
               </a>
             </p>
           </div>
-        </div>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }

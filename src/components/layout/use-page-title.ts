@@ -10,7 +10,7 @@ const PAGE_TITLES: Array<{ prefix: string; title: string }> = [
   { prefix: '/projects', title: 'Projects' },
   { prefix: '/areas', title: 'Areas' },
   { prefix: '/settings', title: 'Settings' },
-  { prefix: '/knowledge', title: 'Knowledge' },
+  { prefix: '/knowledge', title: 'Notes' },
 ];
 
 export function usePageTitle(): string {

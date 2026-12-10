@@ -104,18 +104,20 @@ export function AreaDetailPage() {
         items={[{ label: 'Areas', to: '/areas' }, { label: area.name }]}
       />
 
-      <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <header className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           <span
             className={cn(
-              'flex size-11 shrink-0 items-center justify-center rounded-lg',
+              'flex size-10 shrink-0 items-center justify-center rounded-xl',
               AREA_TONE_TILE[area.tone],
             )}
           >
             <AreaIcon icon={area.icon} className="size-5" labelled />
           </span>
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">{area.name}</h1>
+            <h1 className="text-[26px] leading-8 font-bold tracking-[-0.025em] text-foreground">
+              {area.name}
+            </h1>
             <RichTextContent
               html={area.description}
               fallback="No description yet."
@@ -124,16 +126,17 @@ export function AreaDetailPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" onPress={() => setIsProjectOpen(true)}>
+        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:pt-0.5">
+          <Button size="sm" variant="secondary" onPress={() => setIsProjectOpen(true)}>
             <Plus className="size-4" aria-hidden />
             New project
           </Button>
-          <Button variant="secondary" onPress={() => setIsEditOpen(true)}>
+          <Button size="sm" variant="secondary" onPress={() => setIsEditOpen(true)}>
             Edit
           </Button>
           <Button
             isIconOnly
+            size="sm"
             variant="ghost"
             aria-label="Delete area"
             className="text-muted"

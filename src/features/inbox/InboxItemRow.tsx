@@ -1,4 +1,4 @@
-import { Ellipsis } from 'lucide-react';
+import { BookOpen, Ellipsis, SquareCheck } from 'lucide-react';
 import { Button, Dropdown, Label } from '@heroui/react';
 import { RelativeTime } from '@/components/shared/RelativeTime';
 import { TypeTag } from '@/components/shared/tags';
@@ -29,7 +29,7 @@ export function InboxItemRow({
   const preview = item.content ? excerpt(item.content, 100) : '';
 
   return (
-    <div className="surface-card flex items-start gap-3">
+    <div className="group flex items-start gap-3 rounded-xl bg-surface-secondary/70 px-3.5 py-2.5 transition-colors hover:bg-surface-secondary">
       <div className="pt-0.5">
         <TypeTag type={item.type} />
       </div>
@@ -43,9 +43,30 @@ export function InboxItemRow({
         {preview ? <span className="mt-0.5 block truncate text-xs text-muted">{preview}</span> : null}
       </button>
 
-      <RelativeTime iso={item.createdAt} className="shrink-0 text-xs text-muted" />
+      <div className="flex shrink-0 items-center gap-1.5">
+        {!isArchived ? (
+          <div className="hidden items-center gap-1 sm:flex">
+            <button
+              type="button"
+              onClick={() => onConvertToTask(item)}
+              className="inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-[11px] font-medium text-muted transition-colors hover:text-accent"
+            >
+              <SquareCheck className="size-3" aria-hidden />
+              Task
+            </button>
+            <button
+              type="button"
+              onClick={() => onConvertToNote(item)}
+              className="inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-[11px] font-medium text-muted transition-colors hover:text-foreground"
+            >
+              <BookOpen className="size-3" aria-hidden />
+              Note
+            </button>
+          </div>
+        ) : null}
 
-      <div className="flex shrink-0 items-center gap-1">
+        <RelativeTime iso={item.createdAt} className="shrink-0 text-xs text-muted" />
+
         {isArchived ? (
           <Button size="sm" variant="tertiary" onPress={() => onRestore(item)}>
             Restore
@@ -53,7 +74,13 @@ export function InboxItemRow({
         ) : null}
 
         <Dropdown>
-          <Button isIconOnly size="sm" variant="ghost" aria-label={`Actions for ${item.title}`}>
+          <Button
+            isIconOnly
+            size="sm"
+            variant="ghost"
+            aria-label={`Actions for ${item.title}`}
+            className="size-7 rounded-full text-muted"
+          >
             <Ellipsis className="size-4" aria-hidden />
           </Button>
           <Dropdown.Popover placement="bottom end" className="min-w-48">

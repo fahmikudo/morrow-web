@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Ellipsis, Plus, X } from 'lucide-react';
+import { Calendar, Clock, Ellipsis, FolderKanban, Plus, X } from 'lucide-react';
 import {
   Button,
   Checkbox,
@@ -12,11 +12,12 @@ import {
   ToggleButton,
   ToggleButtonGroup,
 } from '@heroui/react';
+import { AppTag } from '@/components/shared/AppTag';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { RelativeTime } from '@/components/shared/RelativeTime';
 import { RichTextContent } from '@/components/shared/rich-text/RichTextContent';
 import { TaskTypeIcon } from '@/components/shared/TaskTypeIcon';
-import { StatusTag } from '@/components/shared/tags';
+import { PriorityTag, StatusTag } from '@/components/shared/tags';
 import { TagInput } from '@/components/shared/TagInput';
 import { AttachmentsPanel } from '@/features/attachments/AttachmentsPanel';
 import { useProjects } from '@/features/projects/queries';
@@ -46,8 +47,11 @@ const PRIORITY_OPTIONS: Array<{ id: TaskPriority; label: string }> = [
   { id: 'high', label: 'High' },
 ];
 
-export function TaskDetailPanel() {
-  const isDesktop = useIsDesktop();
+/**
+ * Embedded desktop inspector content rendered inside CompanionPane, or
+ * inside the mobile Drawer via TaskDetailPanel.
+ */
+export function TaskInspectorPane({ hideCloseButton = false }: { hideCloseButton?: boolean }) {
   const selectedTaskId = useUiStore((state) => state.selectedTaskId);
   const closeTaskPanel = useUiStore((state) => state.closeTaskPanel);
   const openTaskPanel = useUiStore((state) => state.openTaskPanel);
@@ -67,58 +71,44 @@ export function TaskDetailPanel() {
     if (selectedTaskId && tasks && !task) closeTaskPanel();
   }, [selectedTaskId, tasks, task, closeTaskPanel]);
 
-  if (!task) return null;
+  if (!task) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center px-6 py-12 text-center">
+        <p className="text-sm font-medium text-foreground">No task selected</p>
+        <p className="mt-1 text-xs text-muted">
+          Select any task row in the workspace to inspect its details, subtasks, and attachments.
+        </p>
+      </div>
+    );
+  }
 
   const project = projects?.find((entry) => entry.id === task.projectId);
   const parent = task.parentId ? tasks?.find((entry) => entry.id === task.parentId) : undefined;
   const children = (tasks ?? []).filter((entry) => entry.parentId === task.id);
 
-  const body = (
-    <TaskDetailBody
-      task={task}
-      project={project}
-      parent={parent}
-      subtasks={children}
-      onClose={closeTaskPanel}
-      onSelectTask={openTaskPanel}
-      onEdit={() => setIsEditOpen(true)}
-      onDelete={() => setIsDeleteOpen(true)}
-      onTypeChange={(type) => updateTask.mutate({ id: task.id, patch: { type } })}
-      onStatusChange={(status) => updateTask.mutate({ id: task.id, patch: { status } })}
-      onPriorityChange={(priority) => updateTask.mutate({ id: task.id, patch: { priority } })}
-      onLabelsChange={(labels) => updateTask.mutate({ id: task.id, patch: { labels } })}
-      onToggleChild={(child, done) =>
-        updateTask.mutate({ id: child.id, patch: { status: done ? 'done' : 'todo' } })
-      }
-      onAddSubtask={() => setIsSubtaskOpen(true)}
-    />
-  );
-
   return (
     <>
-      {isDesktop ? (
-        <aside
-          role="region"
-          aria-label="Task details"
-          className="fixed top-14 right-0 bottom-0 z-20 hidden w-[400px] overflow-y-auto border-l border-border bg-surface p-5 lg:block"
-        >
-          {body}
-        </aside>
-      ) : (
-        <Drawer.Backdrop
-          isOpen
-          onOpenChange={(open) => {
-            if (!open) closeTaskPanel();
-          }}
-        >
-          <Drawer.Content placement="bottom">
-            <Drawer.Dialog className="max-h-[90dvh]">
-              <Drawer.Handle />
-              <Drawer.Body className="overflow-y-auto">{body}</Drawer.Body>
-            </Drawer.Dialog>
-          </Drawer.Content>
-        </Drawer.Backdrop>
-      )}
+      <div className="paper-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4">
+        <TaskDetailBody
+          task={task}
+          project={project}
+          parent={parent}
+          subtasks={children}
+          hideCloseButton={hideCloseButton}
+          onClose={closeTaskPanel}
+          onSelectTask={openTaskPanel}
+          onEdit={() => setIsEditOpen(true)}
+          onDelete={() => setIsDeleteOpen(true)}
+          onTypeChange={(type) => updateTask.mutate({ id: task.id, patch: { type } })}
+          onStatusChange={(status) => updateTask.mutate({ id: task.id, patch: { status } })}
+          onPriorityChange={(priority) => updateTask.mutate({ id: task.id, patch: { priority } })}
+          onLabelsChange={(labels) => updateTask.mutate({ id: task.id, patch: { labels } })}
+          onToggleChild={(child, done) =>
+            updateTask.mutate({ id: child.id, patch: { status: done ? 'done' : 'todo' } })
+          }
+          onAddSubtask={() => setIsSubtaskOpen(true)}
+        />
+      </div>
 
       <TaskFormDialog isOpen={isEditOpen} onOpenChange={setIsEditOpen} task={task} />
 
@@ -146,11 +136,49 @@ export function TaskDetailPanel() {
   );
 }
 
+/**
+ * Mobile / tablet bottom drawer fallback (< lg). On desktop (lg+), AppShell
+ * docks TaskInspectorPane directly inside the right floating CompanionPane.
+ */
+export function TaskDetailPanel() {
+  const isDesktop = useIsDesktop();
+  const selectedTaskId = useUiStore((state) => state.selectedTaskId);
+  const closeTaskPanel = useUiStore((state) => state.closeTaskPanel);
+  const { data: tasks } = useTasks();
+
+  const task = tasks?.find((entry) => entry.id === selectedTaskId) ?? null;
+
+  useEffect(() => {
+    if (selectedTaskId && tasks && !task) closeTaskPanel();
+  }, [selectedTaskId, tasks, task, closeTaskPanel]);
+
+  if (isDesktop || !task) return null;
+
+  return (
+    <Drawer.Backdrop
+      isOpen
+      onOpenChange={(open) => {
+        if (!open) closeTaskPanel();
+      }}
+    >
+      <Drawer.Content placement="bottom">
+        <Drawer.Dialog className="max-h-[90dvh]">
+          <Drawer.Handle />
+          <Drawer.Body className="flex min-h-0 flex-col p-0">
+            <TaskInspectorPane />
+          </Drawer.Body>
+        </Drawer.Dialog>
+      </Drawer.Content>
+    </Drawer.Backdrop>
+  );
+}
+
 type TaskDetailBodyProps = {
   task: Task;
   project?: Project;
   parent?: Task;
   subtasks: Task[];
+  hideCloseButton?: boolean;
   onClose: () => void;
   onSelectTask: (id: string) => void;
   onEdit: () => void;
@@ -168,6 +196,7 @@ function TaskDetailBody({
   project,
   parent,
   subtasks,
+  hideCloseButton,
   onClose,
   onSelectTask,
   onEdit,
@@ -180,21 +209,46 @@ function TaskDetailBody({
   onAddSubtask,
 }: TaskDetailBodyProps) {
   const overdue = isOverdue(task);
+  const isDone = task.status === 'done';
   const doneChildren = subtasks.filter((child) => child.status === 'done').length;
+  const timebox = taskTimeLabel(task.startTime, task.endTime);
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex items-start gap-2">
+      <header className="flex items-start gap-2.5">
+        <div className="pt-1">
+          <Checkbox
+            data-priority={task.priority}
+            isSelected={isDone}
+            onChange={(selected) => onStatusChange(selected ? 'done' : 'todo')}
+          >
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <span className="sr-only">
+                {isDone ? `Mark ${task.title} as not done` : `Mark ${task.title} as done`}
+              </span>
+            </Checkbox.Content>
+          </Checkbox>
+        </div>
+
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 text-xs text-muted">
             <TaskTypeIcon type={task.type} className="size-3.5" />
             <span className="font-mono">{task.key}</span>
             {parent ? <span>· subtask</span> : null}
           </p>
-          <h2 className="mt-1 text-xl font-semibold tracking-tight text-foreground">
+          <h2
+            className={cn(
+              'mt-1 text-lg font-semibold tracking-tight',
+              isDone ? 'text-muted line-through' : 'text-foreground',
+            )}
+          >
             {task.title}
           </h2>
         </div>
+
         <div className="flex shrink-0 items-center gap-1">
           <Dropdown>
             <Button isIconOnly size="sm" variant="ghost" aria-label="Task actions">
@@ -216,17 +270,45 @@ function TaskDetailBody({
               </Dropdown.Menu>
             </Dropdown.Popover>
           </Dropdown>
-          <Button
-            isIconOnly
-            size="sm"
-            variant="ghost"
-            aria-label="Close task details"
-            onPress={onClose}
-          >
-            <X className="size-4" aria-hidden />
-          </Button>
+          {hideCloseButton ? null : (
+            <Button
+              isIconOnly
+              size="sm"
+              variant="ghost"
+              aria-label="Close task details"
+              onPress={onClose}
+            >
+              <X className="size-4" aria-hidden />
+            </Button>
+          )}
         </div>
       </header>
+
+      {/* Scannable Woday-style metadata pill strip */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <PriorityTag priority={task.priority} />
+        {task.dueDate ? (
+          <AppTag variant={overdue ? 'danger' : 'neutral'}>
+            <Calendar className="mr-1 size-3" aria-hidden />
+            {dueLabel(task.dueDate)}
+          </AppTag>
+        ) : null}
+        {timebox ? (
+          <AppTag variant="neutral">
+            <Clock className="mr-1 size-3" aria-hidden />
+            {timebox}
+          </AppTag>
+        ) : null}
+        {project ? (
+          <Link to={`/projects/${project.id}`}>
+            <AppTag variant="accent" className="hover:opacity-85">
+              <FolderKanban className="mr-1 size-3" aria-hidden />
+              {project.name}
+            </AppTag>
+          </Link>
+        ) : null}
+        {task.syncToPepy ? <AppTag variant="accent">Pepy</AppTag> : null}
+      </div>
 
       <ToggleButtonGroup
         aria-label="Status"
@@ -261,11 +343,17 @@ function TaskDetailBody({
         </p>
       ) : null}
 
-      <div className="rounded-xl border border-border bg-surface-secondary/40 px-3 py-2.5 text-sm">
+      <div className="rounded-xl bg-surface-secondary/75 px-3.5 py-3 text-sm">
         {task.description ? (
           <RichTextContent html={task.description} />
         ) : (
-          <p className="text-muted">No description</p>
+          <button
+            type="button"
+            onClick={onEdit}
+            className="w-full text-left text-muted transition-colors hover:text-foreground"
+          >
+            Add notes or a description…
+          </button>
         )}
       </div>
 
@@ -324,8 +412,8 @@ function TaskDetailBody({
           <div className="flex items-center justify-between gap-2">
             <p className="section-label">Subtasks</p>
             {subtasks.length > 0 ? (
-              <span className="text-xs text-muted">
-                {doneChildren} of {subtasks.length} done
+              <span className="text-xs text-muted tabular-nums">
+                {doneChildren}/{subtasks.length} done
               </span>
             ) : null}
           </div>
@@ -333,9 +421,10 @@ function TaskDetailBody({
           {subtasks.map((child) => (
             <div
               key={child.id}
-              className="flex items-center gap-2 rounded-lg border border-border bg-surface-secondary/40 px-2 py-1.5"
+              className="flex items-center gap-2 rounded-xl bg-surface-secondary/75 px-2.5 py-2"
             >
               <Checkbox
+                data-priority={child.priority}
                 isSelected={child.status === 'done'}
                 onChange={(selected) => onToggleChild(child, selected)}
               >
@@ -373,9 +462,9 @@ function TaskDetailBody({
       )}
 
       <section className="flex flex-col gap-2">
-        <p className="section-label">Details</p>
-        <dl className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
-          <div className="flex items-center justify-between gap-4 px-3 py-2.5">
+        <p className="section-label">Timestamps & Links</p>
+        <dl className="divide-y divide-border/80 overflow-hidden rounded-xl bg-surface-secondary/45 text-xs">
+          <div className="flex items-center justify-between gap-4 px-3 py-2">
             <dt className="text-muted">Project</dt>
             <dd>
               {project ? (
@@ -387,31 +476,13 @@ function TaskDetailBody({
               )}
             </dd>
           </div>
-          <div className="flex items-center justify-between gap-4 px-3 py-2.5">
-            <dt className="text-muted">Due date</dt>
-            <dd className={cn(overdue ? 'text-danger' : 'text-foreground')}>
-              {task.dueDate ? dueLabel(task.dueDate) : 'No due date'}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-4 px-3 py-2.5">
-            <dt className="text-muted">Time box</dt>
-            <dd className="text-foreground">
-              {taskTimeLabel(task.startTime, task.endTime) ?? 'Not time-boxed'}
-            </dd>
-          </div>
-          {task.syncToPepy ? (
-            <div className="flex items-center justify-between gap-4 px-3 py-2.5">
-              <dt className="text-muted">Pepy</dt>
-              <dd className="text-foreground">Sync enabled</dd>
-            </div>
-          ) : null}
-          <div className="flex items-center justify-between gap-4 px-3 py-2.5">
+          <div className="flex items-center justify-between gap-4 px-3 py-2">
             <dt className="text-muted">Created</dt>
             <dd className="text-foreground">
               <RelativeTime iso={task.createdAt} />
             </dd>
           </div>
-          <div className="flex items-center justify-between gap-4 px-3 py-2.5">
+          <div className="flex items-center justify-between gap-4 px-3 py-2">
             <dt className="text-muted">Updated</dt>
             <dd className="text-foreground">
               <RelativeTime iso={task.updatedAt} />
@@ -422,4 +493,3 @@ function TaskDetailBody({
     </div>
   );
 }
-

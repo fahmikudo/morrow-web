@@ -206,7 +206,7 @@ export function SettingsPage() {
         description="Workspace preferences, server connections, and the assistant."
       />
 
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+      <div className="flex w-full flex-col gap-4">
         <Section
           title="Account"
           description="The profile stored on the server."

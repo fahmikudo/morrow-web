@@ -21,6 +21,7 @@ import { searchKeys } from '@/features/search/query-keys';
 import { effectiveAreaId } from '@/lib/area';
 import { knowledgeInsights } from '@/lib/insights';
 import { repositories } from '@/services';
+import { NOTE_COVERS, getNoteAppearance } from './editor/note-appearance';
 import { noteKeys, useNotes } from './queries';
 
 const ALL_TAGS = 'all';
@@ -108,7 +109,7 @@ export function KnowledgePage() {
   return (
     <>
       <PageHeader
-        title="Knowledge"
+        title="Notes"
         description="Notes worth keeping — readable now, findable later."
         actions={
           <>
@@ -124,6 +125,7 @@ export function KnowledgePage() {
               }}
             />
             <Button
+              size="sm"
               variant="secondary"
               isPending={isImporting}
               isDisabled={isImporting}
@@ -133,7 +135,7 @@ export function KnowledgePage() {
               <Upload className="size-4" aria-hidden />
               Import .md
             </Button>
-            <Button onPress={() => navigate('/knowledge/new')}>
+            <Button size="sm" onPress={() => navigate('/knowledge/new')}>
               <Plus className="size-4" aria-hidden />
               New note
             </Button>
@@ -142,7 +144,7 @@ export function KnowledgePage() {
       />
 
       <InsightStrip
-        className="mb-4"
+        className="mb-5"
         items={[
           { label: 'Notes', value: insights.notes, hint: 'kept knowledge' },
           { label: 'New this week', value: insights.newThisWeek, tone: 'accent', hint: 'captured' },
@@ -244,32 +246,46 @@ export function KnowledgePage() {
 
       {visibleNotes.length > 0 ? (
         <div className="grid gap-3 sm:grid-cols-2">
-          {visibleNotes.map((note) => (
-            <Link
-              key={note.id}
-              to={`/knowledge/${note.id}`}
-              className="motion-card surface-card flex flex-col gap-2 hover:border-accent/50"
-            >
-              <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground">
-                <EntityIcon kind="note" className="size-4" />
-                <span className="truncate">{note.title || 'Untitled'}</span>
-              </h2>
-              <p className="line-clamp-3 text-xs leading-relaxed text-muted">
-                {excerpt(note.content, 140) || 'Empty note'}
-              </p>
-              <div className="mt-auto flex flex-wrap items-center gap-1.5">
-                {note.projectId && projectNames.get(note.projectId) ? (
-                  <AppTag variant="accent">{projectNames.get(note.projectId)}</AppTag>
-                ) : note.areaId && areaById.get(note.areaId) ? (
-                  <AreaBadge area={areaById.get(note.areaId)!} />
-                ) : null}
-                {note.tags.map((tag) => (
-                  <AppTag key={tag}>{tag}</AppTag>
-                ))}
-                <RelativeTime iso={note.updatedAt} className="text-xs text-muted" />
-              </div>
-            </Link>
-          ))}
+          {visibleNotes.map((note) => {
+            const appearance = getNoteAppearance(note.id);
+            const cover = NOTE_COVERS.find((c) => c.id === appearance.cover);
+
+            return (
+              <Link
+                key={note.id}
+                to={`/knowledge/${note.id}`}
+                className="motion-card flex flex-col overflow-hidden rounded-2xl bg-surface-secondary/75 transition-colors hover:bg-surface-secondary"
+              >
+                {cover ? <div className={cn('h-10 w-full', cover.className)} aria-hidden /> : null}
+                <div className="flex flex-1 flex-col gap-2 p-4">
+                  <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground">
+                    {appearance.icon ? (
+                      <span className="shrink-0 text-base leading-none">{appearance.icon}</span>
+                    ) : (
+                      <EntityIcon kind="note" className="size-4" />
+                    )}
+                    <span className="truncate">{note.title || 'Untitled'}</span>
+                  </h2>
+                  <p className="line-clamp-3 text-xs leading-relaxed text-muted">
+                    {excerpt(note.content, 140) || 'Empty page'}
+                  </p>
+                  <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
+                    {note.projectId && projectNames.get(note.projectId) ? (
+                      <AppTag variant="accent">{projectNames.get(note.projectId)}</AppTag>
+                    ) : note.areaId && areaById.get(note.areaId) ? (
+                      <AreaBadge area={areaById.get(note.areaId)!} />
+                    ) : null}
+                    {note.tags.map((tag) => (
+                      <AppTag key={tag} className="bg-surface text-muted">
+                        {tag}
+                      </AppTag>
+                    ))}
+                    <RelativeTime iso={note.updatedAt} className="text-xs text-muted" />
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       ) : null}
     </>

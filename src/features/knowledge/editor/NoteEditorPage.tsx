@@ -1,23 +1,46 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { ArrowLeft, BookOpen, Download, Maximize2, Minimize2, Trash2 } from 'lucide-react';
-import { Button, Input, Label, ListBox, Select, TextField, toast } from '@heroui/react';
+import {
+  ArrowLeft,
+  BookOpen,
+  Clock,
+  Download,
+  FolderKanban,
+  ImagePlus,
+  Maximize2,
+  Minimize2,
+  Shapes,
+  SmilePlus,
+  Tag,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { Button, ListBox, Popover, Select, toast } from '@heroui/react';
+import { AppTag } from '@/components/shared/AppTag';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { RelativeTime } from '@/components/shared/RelativeTime';
 import { RichTextEditor } from '@/components/shared/rich-text/RichTextEditor';
-import { cleanHtml, stripHtml } from '@/lib/text';
-import { markdownFileName, noteToMarkdown } from '@/lib/markdown';
 import { SkeletonList } from '@/components/shared/SkeletonList';
-import { useAreas } from '@/features/areas/queries';
-import { useProjects } from '@/features/projects/queries';
-import { useUiStore } from '@/stores/ui-store';
-import { cn } from '@/lib/cn';
 import { TagInput } from '@/components/shared/TagInput';
+import { useAreas } from '@/features/areas/queries';
 import { AttachmentsPanel } from '@/features/attachments/AttachmentsPanel';
+import { useProjects } from '@/features/projects/queries';
+import { cn } from '@/lib/cn';
+import { markdownFileName, noteToMarkdown } from '@/lib/markdown';
+import { cleanHtml, stripHtml } from '@/lib/text';
+import { useUiStore } from '@/stores/ui-store';
 import type { Note } from '@/types';
 import { useCreateNote, useDeleteNote, useNote, useUpdateNote } from '../queries';
+import {
+  NOTE_COVERS,
+  NOTE_ICONS,
+  getNoteAppearance,
+  setNoteAppearance,
+  type NoteAppearance,
+  type NoteCoverId,
+} from './note-appearance';
 
 type Snapshot = {
   title: string;
@@ -80,10 +103,12 @@ export function NoteEditorPage() {
   const [projectId, setProjectId] = useState('none');
   const [areaId, setAreaId] = useState('none');
   const [html, setHtml] = useState('');
+  const [appearance, setAppearance] = useState<NoteAppearance>(() => getNoteAppearance(noteId));
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isFinishing, setIsFinishing] = useState(false);
 
+  const titleRef = useRef<HTMLTextAreaElement>(null);
   const mountedRef = useRef(true);
   const deletingRef = useRef(false);
   const saveCountRef = useRef(0);
@@ -108,6 +133,17 @@ export function NoteEditorPage() {
   }, [dirty]);
 
   useEffect(() => {
+    setAppearance(getNoteAppearance(savedId ?? noteId));
+  }, [savedId, noteId]);
+
+  useEffect(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [title]);
+
+  useEffect(() => {
     const note = noteQuery.data;
     if (!note) return;
 
@@ -123,89 +159,94 @@ export function NoteEditorPage() {
     setTags(next.tags);
     setProjectId(next.projectId);
     setAreaId(next.areaId);
-    setHtml(note.content);
-    savedIdRef.current = note.id;
-    setSavedId(note.id);
+    setHtml(next.html);
     setLoadedNoteId(note.id);
+    setSavedId(note.id);
+    savedIdRef.current = note.id;
   }, [noteQuery.data, loadedNoteId, dirty, snapshot.updatedAt]);
 
-  useEffect(() => () => setNoteFocusMode(false), [setNoteFocusMode]);
-
   useEffect(() => {
-    if (!isFocusMode) return;
-    const root = document.documentElement;
-    const previous = root.style.overflow;
-    root.style.overflow = 'hidden';
-    return () => {
-      root.style.overflow = previous;
-    };
-  }, [isFocusMode]);
+    if (!isNew) return;
+    setSnapshot(EMPTY_SNAPSHOT);
+    setTitle('');
+    setTags([]);
+    setProjectId('none');
+    setAreaId('none');
+    setHtml('');
+    setAppearance({});
+    setLoadedNoteId(null);
+    setSavedId(null);
+    savedIdRef.current = null;
+  }, [isNew]);
 
-  const saveNow = async (silent: boolean) => {
+  saveImplRef.current = async (silent: boolean) => {
     if (deletingRef.current) return;
+    const hasContent =
+      normalizedTitle.length > 0 || normalizedHtml.length > 0 || tags.length > 0;
+    if (!savedIdRef.current && !hasContent) return;
+    if (savedIdRef.current && !dirtyRef.current) return;
 
-    const content = cleanHtml(html);
-    const projectValue = projectId === 'none' ? null : projectId;
-    const areaValue = projectId === 'none' && areaId !== 'none' ? areaId : null;
-    const currentId = savedIdRef.current;
+    const effectiveTitle = normalizedTitle || 'Untitled note';
 
-    if (!currentId && !title.trim() && !stripHtml(html).trim()) return;
-
-    saveCountRef.current += 1;
-    if (mountedRef.current) setIsSaving(true);
-
-    try {
-      if (!currentId) {
-        const created = await createNote.mutateAsync({
-          input: {
-            title: title.trim(),
-            content,
-            tags,
-            projectId: projectValue ?? undefined,
-            areaId: areaValue ?? undefined,
-          },
-          silent,
-        });
-        savedIdRef.current = created.id;
-        if (mountedRef.current) {
-          setSavedId(created.id);
-          setLoadedNoteId(created.id);
-          setSnapshot(snapshotFrom(created));
-          resumeFocusNoteId = created.id;
-          navigate(`/knowledge/${created.id}`, { replace: true });
-        }
-        return;
-      }
-
-      const updated = await updateNote.mutateAsync({
-        id: currentId,
-        patch: {
-          title: title.trim(),
-          content,
+    if (!savedIdRef.current) {
+      const created = await createNote.mutateAsync({
+        input: {
+          title: effectiveTitle,
+          content: normalizedHtml,
           tags,
-          projectId: projectValue,
-          areaId: areaValue,
+          projectId: projectId === 'none' ? undefined : projectId,
+          areaId: projectId !== 'none' || areaId === 'none' ? undefined : areaId,
         },
         silent,
       });
-      if (mountedRef.current) setSnapshot(snapshotFrom(updated));
-    } catch {
-      // The mutation hook already surfaced the error as a toast.
-    } finally {
-      saveCountRef.current -= 1;
-      if (saveCountRef.current === 0 && mountedRef.current) setIsSaving(false);
+
+      if (appearance.icon || appearance.cover) {
+        setNoteAppearance(created.id, appearance);
+      }
+
+      savedIdRef.current = created.id;
+      if (!mountedRef.current) return;
+
+      const next = snapshotFrom(created);
+      setSavedId(created.id);
+      setLoadedNoteId(created.id);
+      setSnapshot(next);
+      resumeFocusNoteId = created.id;
+      navigate(`/knowledge/${created.id}`, { replace: true });
+      return;
     }
+
+    const updated = await updateNote.mutateAsync({
+      id: savedIdRef.current,
+      patch: {
+        title: effectiveTitle,
+        content: normalizedHtml,
+        tags,
+        projectId: projectId === 'none' ? null : projectId,
+        areaId: projectId !== 'none' ? null : areaId === 'none' ? null : areaId,
+      },
+      silent,
+    });
+
+    if (!mountedRef.current) return;
+    setSnapshot(snapshotFrom(updated));
   };
 
-  useEffect(() => {
-    saveImplRef.current = saveNow;
-  });
-
   const enqueueSave = useCallback((silent: boolean) => {
-    saveChainRef.current = saveChainRef.current
+    saveCountRef.current += 1;
+    setIsSaving(true);
+
+    const run = saveChainRef.current
       .then(() => saveImplRef.current(silent))
       .catch(() => {});
-    return saveChainRef.current;
+
+    saveChainRef.current = run;
+    return run.finally(() => {
+      saveCountRef.current -= 1;
+      if (mountedRef.current && saveCountRef.current === 0) {
+        setIsSaving(false);
+      }
+    });
   }, []);
 
   useEffect(() => {
@@ -214,25 +255,17 @@ export function NoteEditorPage() {
       void enqueueSave(true);
     }, AUTOSAVE_MS);
     return () => window.clearTimeout(timer);
-  }, [dirty, title, html, tags, projectId, areaId, enqueueSave]);
+  }, [dirty, normalizedTitle, normalizedHtml, projectId, areaId, tags, enqueueSave]);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      if (dirtyRef.current && !deletingRef.current) void enqueueSave(true);
-    };
-  }, [enqueueSave]);
-
-  useEffect(() => {
-    const handleVisibility = () => {
-      if (document.visibilityState === 'hidden' && dirtyRef.current && !deletingRef.current) {
-        void enqueueSave(true);
+      if (dirtyRef.current && !deletingRef.current) {
+        void saveImplRef.current(true);
       }
     };
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => document.removeEventListener('visibilitychange', handleVisibility);
-  }, [enqueueSave]);
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -276,8 +309,8 @@ export function NoteEditorPage() {
       <EmptyState
         icon={BookOpen}
         title="Note not found"
-        description="This note may have been deleted. Head back to Knowledge to keep writing."
-        action={<Button onPress={() => navigate('/knowledge')}>Back to Knowledge</Button>}
+        description="This note may have been deleted. Head back to Notes to keep writing."
+        action={<Button onPress={() => navigate('/knowledge')}>Back to Notes</Button>}
       />
     );
   }
@@ -291,7 +324,7 @@ export function NoteEditorPage() {
   const status = isSaving
     ? 'Saving…'
     : dirty
-      ? 'Unsaved changes'
+      ? 'Edited'
       : currentNoteId
         ? 'Saved'
         : 'Draft';
@@ -302,6 +335,22 @@ export function NoteEditorPage() {
       : currentNoteId
         ? 'bg-success'
         : 'bg-muted';
+
+  const updateAppearance = (patch: Partial<NoteAppearance>) => {
+    setAppearance((prev) => {
+      const next: NoteAppearance = { ...prev, ...patch };
+      if (!next.icon) delete next.icon;
+      if (!next.cover) delete next.cover;
+      if (currentNoteId) setNoteAppearance(currentNoteId, next);
+      return next;
+    });
+  };
+
+  const activeCover = NOTE_COVERS.find((entry) => entry.id === appearance.cover);
+  const linkedProject = (projects ?? []).find((entry) => entry.id === projectId);
+  const inheritedArea = linkedProject?.areaId
+    ? (areas ?? []).find((entry) => entry.id === linkedProject.areaId)
+    : undefined;
 
   const handleExport = () => {
     const exportTitle = title.trim() || 'Untitled note';
@@ -326,6 +375,7 @@ export function NoteEditorPage() {
     setIsFinishing(true);
     try {
       await enqueueSave(false);
+      setNoteFocusMode(false);
       navigate('/knowledge');
     } finally {
       if (mountedRef.current) setIsFinishing(false);
@@ -336,205 +386,369 @@ export function NoteEditorPage() {
     <>
       <div
         className={cn(
-          isFocusMode ? 'motion-overlay fixed inset-0 z-50 bg-background p-4' : '',
+          isFocusMode
+            ? 'motion-overlay fixed inset-0 z-50 flex flex-col bg-background'
+            : '',
         )}
       >
-        <div
+        {/* Minimal Notion-style top breadcrumb & action bar */}
+        <header
           className={cn(
-            'mx-auto w-full',
-            isFocusMode ? 'flex h-full max-w-6xl flex-col' : 'max-w-4xl',
+            'flex shrink-0 flex-wrap items-center justify-between gap-2 pb-3',
+            isFocusMode
+              ? 'border-b border-border/70 px-5 py-3'
+              : 'border-b border-border/60',
           )}
         >
-          <div
-            className={cn(
-              'rounded-2xl border border-border bg-surface shadow-sm',
-              isFocusMode && 'flex min-h-0 flex-1 flex-col',
-            )}
-          >
-            <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-border bg-surface-secondary/50 px-3 py-2 sm:px-4">
-              <div className="flex min-w-0 items-center gap-2">
-                {isFocusMode ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-muted"
-                    aria-label="Collapse to page"
-                    onPress={() => setNoteFocusMode(false)}
-                  >
-                    <Minimize2 className="size-4" aria-hidden />
-                    <span className="hidden sm:inline">Collapse</span>
-                  </Button>
-                ) : (
-                  <Link
-                    to="/knowledge"
-                    className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-sm text-muted hover:bg-surface hover:text-foreground"
-                  >
-                    <ArrowLeft className="size-4" aria-hidden />
-                    Knowledge
-                  </Link>
-                )}
-                {isNew ? (
-                  <>
-                    <span className="text-muted" aria-hidden>
-                      /
-                    </span>
-                    <span className="truncate text-sm text-muted">New note</span>
-                  </>
-                ) : null}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] text-muted"
-                  aria-live="polite"
-                >
-                  <span className={cn('size-1.5 rounded-full', statusDot)} aria-hidden />
-                  {status}
-                </span>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  isPending={isFinishing}
-                  isDisabled={isFinishing}
-                  onPress={() => void handleDone()}
-                >
-                  Done
-                </Button>
-                {isFocusMode ? null : (
-                  <Button
-                    isIconOnly
-                    size="sm"
-                    variant="ghost"
-                    aria-label="Expand to full screen"
-                    className="text-muted"
-                    onPress={() => setNoteFocusMode(true)}
-                  >
-                    <Maximize2 className="size-4" aria-hidden />
-                  </Button>
-                )}
-                <Button
-                  isIconOnly
-                  size="sm"
-                  variant="ghost"
-                  aria-label="Export as Markdown"
-                  className="text-muted"
-                  onPress={handleExport}
-                >
-                  <Download className="size-4" aria-hidden />
-                </Button>
-                {currentNoteId ? (
-                  <Button
-                    isIconOnly
-                    size="sm"
-                    variant="ghost"
-                    aria-label="Delete note"
-                    onPress={() => setIsDeleteOpen(true)}
-                    className="text-muted"
-                  >
-                    <Trash2 className="size-4" aria-hidden />
-                  </Button>
-                ) : null}
-              </div>
-            </header>
-
-            <div
-              className={cn(
-                'flex flex-col gap-5 px-4 py-6 sm:px-8 sm:py-7',
-                isFocusMode && 'min-h-0 flex-1 overflow-y-auto',
-              )}
-            >
-              <TextField value={title} onChange={setTitle} className="w-full">
-                <Label className="sr-only">Page title</Label>
-                <Input
-                  autoFocus={isNew}
-                  placeholder="Untitled note"
-                  className="h-auto border-0 bg-transparent px-0 text-3xl font-semibold tracking-tight shadow-none sm:text-4xl"
-                />
-              </TextField>
-
-              <section
-                aria-label="Note details"
-                className="flex flex-col gap-3 rounded-xl border border-border bg-surface-secondary/40 p-3"
+          <div className="flex min-w-0 items-center gap-1.5 text-xs">
+            {isFocusMode ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-xs text-muted"
+                aria-label="Exit full screen"
+                onPress={() => setNoteFocusMode(false)}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="section-label">Details</span>
-                  <span className="text-xs text-muted">
-                    {noteQuery.data ? (
-                      <RelativeTime iso={noteQuery.data.updatedAt} />
-                    ) : (
-                      'Tags, project, and area are optional'
-                    )}
-                  </span>
-                </div>
-                <TagInput tags={tags} onChange={setTags} />
+                <Minimize2 className="size-3.5" aria-hidden />
+                <span>Exit focus</span>
+              </Button>
+            ) : (
+              <Link
+                to="/knowledge"
+                className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 font-medium text-muted transition-colors hover:bg-surface-secondary hover:text-foreground"
+              >
+                <ArrowLeft className="size-3.5" aria-hidden />
+                Notes
+              </Link>
+            )}
+            <span className="text-muted/50" aria-hidden>
+              /
+            </span>
+            <span className="flex min-w-0 items-center gap-1.5 truncate font-medium text-foreground">
+              {appearance.icon ? <span>{appearance.icon}</span> : null}
+              <span className="truncate">{title.trim() || 'Untitled note'}</span>
+            </span>
+          </div>
 
-                <div className="flex flex-wrap gap-2">
-                  <Select
-                    value={projectId}
-                    onChange={(value) => setProjectId((value as string) ?? 'none')}
-                    aria-label="Link note to a project"
-                    className="w-52"
-                  >
-                    <Select.Trigger>
-                      <Select.Value />
-                      <Select.Indicator />
-                    </Select.Trigger>
-                    <Select.Popover>
-                      <ListBox>
-                        <ListBox.Item id="none" textValue="No project">
-                          No project
-                          <ListBox.ItemIndicator />
-                        </ListBox.Item>
-                        {(projects ?? []).map((project) => (
-                          <ListBox.Item key={project.id} id={project.id} textValue={project.name}>
-                            {project.name}
-                            <ListBox.ItemIndicator />
-                          </ListBox.Item>
-                        ))}
-                      </ListBox>
-                    </Select.Popover>
-                  </Select>
+          <div className="flex items-center gap-1">
+            <span
+              className="mr-1 inline-flex items-center gap-1.5 rounded-full bg-surface-secondary/80 px-2.5 py-1 text-[11px] text-muted"
+              aria-live="polite"
+            >
+              <span className={cn('size-1.5 rounded-full', statusDot)} aria-hidden />
+              {status}
+            </span>
 
-                  {projectId === 'none' ? (
-                    <Select
-                      value={areaId}
-                      onChange={(value) => setAreaId((value as string) ?? 'none')}
-                      aria-label="Link note to an area"
-                      className="w-52"
+            <Button
+              isIconOnly
+              size="sm"
+              variant="ghost"
+              aria-label="Export as Markdown"
+              className="size-7 rounded-full text-muted"
+              onPress={handleExport}
+            >
+              <Download className="size-3.5" aria-hidden />
+            </Button>
+
+            {isFocusMode ? null : (
+              <Button
+                isIconOnly
+                size="sm"
+                variant="ghost"
+                aria-label="Expand to full screen"
+                className="size-7 rounded-full text-muted"
+                onPress={() => setNoteFocusMode(true)}
+              >
+                <Maximize2 className="size-3.5" aria-hidden />
+              </Button>
+            )}
+
+            {currentNoteId ? (
+              <Button
+                isIconOnly
+                size="sm"
+                variant="ghost"
+                aria-label="Delete note"
+                onPress={() => setIsDeleteOpen(true)}
+                className="size-7 rounded-full text-muted hover:text-danger"
+              >
+                <Trash2 className="size-3.5" aria-hidden />
+              </Button>
+            ) : null}
+
+            <Button
+              size="sm"
+              variant="secondary"
+              isPending={isFinishing}
+              isDisabled={isFinishing}
+              onPress={() => void handleDone()}
+              className="ml-1 h-7 rounded-full px-3 text-xs"
+            >
+              Done
+            </Button>
+          </div>
+        </header>
+
+        {/* Scrollable Notion Document Canvas */}
+        <div
+          className={cn(
+            isFocusMode ? 'paper-scroll min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-10' : 'pt-4',
+          )}
+        >
+          <div className="mx-auto w-full max-w-3xl">
+            {/* Optional Cover Banner */}
+            {activeCover ? (
+              <div
+                className={cn(
+                  'group relative mb-5 h-36 w-full overflow-hidden rounded-2xl sm:h-44',
+                  activeCover.className,
+                )}
+              >
+                <div className="absolute right-3 bottom-3 flex items-center gap-1.5 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
+                  <Popover>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="h-7 rounded-full bg-black/55 px-2.5 text-[11px] text-white backdrop-blur hover:bg-black/75"
                     >
-                      <Select.Trigger>
-                        <Select.Value />
+                      Change cover
+                    </Button>
+                    <Popover.Content placement="bottom end" className="w-60">
+                      <Popover.Dialog>
+                        <Popover.Heading className="text-xs">Page cover</Popover.Heading>
+                        <div className="mt-2 grid grid-cols-3 gap-2">
+                          {NOTE_COVERS.map((cover) => (
+                            <button
+                              key={cover.id}
+                              type="button"
+                              title={cover.label}
+                              onClick={() => updateAppearance({ cover: cover.id })}
+                              className={cn(
+                                'h-10 rounded-lg ring-offset-2 ring-offset-surface transition-shadow',
+                                cover.className,
+                                appearance.cover === cover.id && 'ring-2 ring-accent',
+                              )}
+                            />
+                          ))}
+                        </div>
+                      </Popover.Dialog>
+                    </Popover.Content>
+                  </Popover>
+
+                  <button
+                    type="button"
+                    aria-label="Remove cover"
+                    onClick={() => updateAppearance({ cover: undefined })}
+                    className="flex size-7 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur transition-colors hover:bg-black/75"
+                  >
+                    <X className="size-3.5" aria-hidden />
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            <div className="sm:pl-8">
+              {/* Page Icon + Quick Add Icon / Cover actions */}
+              <div className="group/head mb-2 flex flex-wrap items-center gap-2">
+                {appearance.icon ? (
+                  <Popover>
+                    <Button
+                      variant="ghost"
+                      aria-label="Change page icon"
+                      className={cn(
+                        'relative z-10 flex size-14 min-w-14 items-center justify-center rounded-2xl p-0 text-4xl hover:bg-surface-secondary',
+                        activeCover && '-mt-12 bg-surface shadow-sm ring-4 ring-surface hover:bg-surface-secondary',
+                      )}
+                    >
+                      {appearance.icon}
+                    </Button>
+                    <Popover.Content placement="bottom start" className="w-64">
+                      <Popover.Dialog>
+                        <div className="flex items-center justify-between">
+                          <Popover.Heading className="text-xs">Page icon</Popover.Heading>
+                          <button
+                            type="button"
+                            onClick={() => updateAppearance({ icon: undefined })}
+                            className="text-[11px] text-muted hover:text-danger"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                        <div className="mt-2 grid grid-cols-8 gap-1">
+                          {NOTE_ICONS.map((emoji) => (
+                            <button
+                              key={emoji}
+                              type="button"
+                              onClick={() => updateAppearance({ icon: emoji })}
+                              className="flex size-7 items-center justify-center rounded-md text-base hover:bg-surface-secondary"
+                            >
+                              {emoji}
+                            </button>
+                          ))}
+                        </div>
+                      </Popover.Dialog>
+                    </Popover.Content>
+                  </Popover>
+                ) : null}
+
+                <div className="flex items-center gap-1">
+                  {!appearance.icon ? (
+                    <button
+                      type="button"
+                      onClick={() => updateAppearance({ icon: NOTE_ICONS[0] })}
+                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-muted transition-colors hover:bg-surface-secondary hover:text-foreground"
+                    >
+                      <SmilePlus className="size-3.5" aria-hidden />
+                      Add icon
+                    </button>
+                  ) : null}
+
+                  {!activeCover ? (
+                    <button
+                      type="button"
+                      onClick={() => updateAppearance({ cover: 'sunrise' as NoteCoverId })}
+                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-muted transition-colors hover:bg-surface-secondary hover:text-foreground"
+                    >
+                      <ImagePlus className="size-3.5" aria-hidden />
+                      Add cover
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
+              {/* Borderless Notion Page Title */}
+              <textarea
+                ref={titleRef}
+                rows={1}
+                autoFocus={isNew}
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    const editorEl = document.querySelector<HTMLElement>('.tiptap--plain');
+                    editorEl?.focus();
+                  }
+                }}
+                aria-label="Page title"
+                placeholder="Untitled"
+                className="w-full resize-none overflow-hidden bg-transparent text-3xl leading-[1.15] font-bold tracking-[-0.03em] text-foreground outline-none placeholder:text-muted/40 sm:text-4xl"
+              />
+
+              {/* Compact Notion-style Property Table */}
+              <section aria-label="Page properties" className="mt-4 flex flex-col gap-1.5 text-xs">
+                <div className="grid grid-cols-[96px_1fr] items-center gap-2 rounded-lg py-0.5">
+                  <span className="flex items-center gap-1.5 font-medium text-muted">
+                    <FolderKanban className="size-3.5" aria-hidden />
+                    Project
+                  </span>
+                  <div className="flex min-w-0 items-center">
+                    <Select
+                      value={projectId}
+                      onChange={(value) => setProjectId((value as string) ?? 'none')}
+                      aria-label="Link note to a project"
+                      className="w-full min-w-0 max-w-xs"
+                    >
+                      <Select.Trigger className="h-auto min-h-8 w-full min-w-0 rounded-lg border-transparent bg-transparent py-1 pr-7 pl-2 text-xs shadow-none hover:bg-surface-secondary">
+                        <Select.Value className="truncate" />
                         <Select.Indicator />
                       </Select.Trigger>
                       <Select.Popover>
                         <ListBox>
-                          <ListBox.Item id="none" textValue="No area">
-                            No area
+                          <ListBox.Item id="none" textValue="Empty">
+                            Empty
                             <ListBox.ItemIndicator />
                           </ListBox.Item>
-                          {(areas ?? []).map((area) => (
-                            <ListBox.Item key={area.id} id={area.id} textValue={area.name}>
-                              {area.name}
+                          {(projects ?? []).map((project) => (
+                            <ListBox.Item key={project.id} id={project.id} textValue={project.name}>
+                              {project.key} · {project.name}
                               <ListBox.ItemIndicator />
                             </ListBox.Item>
                           ))}
                         </ListBox>
                       </Select.Popover>
                     </Select>
-                  ) : null}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-[96px_1fr] items-center gap-2 rounded-lg py-1">
+                  <span className="flex items-center gap-1.5 font-medium text-muted">
+                    <Shapes className="size-3.5" aria-hidden />
+                    Area
+                  </span>
+                  <div className="flex items-center">
+                    {projectId !== 'none' ? (
+                      <span className="px-2 py-1 text-xs text-muted">
+                        {inheritedArea ? (
+                          <AppTag variant={inheritedArea.tone}>{inheritedArea.name} (from project)</AppTag>
+                        ) : (
+                          'Managed by project'
+                        )}
+                      </span>
+                    ) : (
+                      <Select
+                        value={areaId}
+                        onChange={(value) => setAreaId((value as string) ?? 'none')}
+                        aria-label="Link note to an area"
+                        className="w-full min-w-0 max-w-xs"
+                      >
+                        <Select.Trigger className="h-auto min-h-8 w-full min-w-0 rounded-lg border-transparent bg-transparent py-1 pr-7 pl-2 text-xs shadow-none hover:bg-surface-secondary">
+                          <Select.Value className="truncate" />
+                          <Select.Indicator />
+                        </Select.Trigger>
+                        <Select.Popover>
+                          <ListBox>
+                            <ListBox.Item id="none" textValue="Empty">
+                              Empty
+                              <ListBox.ItemIndicator />
+                            </ListBox.Item>
+                            {(areas ?? []).map((area) => (
+                              <ListBox.Item key={area.id} id={area.id} textValue={area.name}>
+                                {area.name}
+                                <ListBox.ItemIndicator />
+                              </ListBox.Item>
+                            ))}
+                          </ListBox>
+                        </Select.Popover>
+                      </Select>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-[96px_1fr] items-start gap-2 rounded-lg py-1">
+                  <span className="mt-1.5 flex items-center gap-1.5 font-medium text-muted">
+                    <Tag className="size-3.5" aria-hidden />
+                    Tags
+                  </span>
+                  <div className="min-w-0 px-1">
+                    <TagInput tags={tags} onChange={setTags} />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-[96px_1fr] items-center gap-2 rounded-lg py-1">
+                  <span className="flex items-center gap-1.5 font-medium text-muted">
+                    <Clock className="size-3.5" aria-hidden />
+                    Edited
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2 px-2 text-xs text-muted">
+                    {noteQuery.data ? <RelativeTime iso={noteQuery.data.updatedAt} /> : <span>Just now</span>}
+                    <span aria-hidden>·</span>
+                    <span className="tabular-nums">{wordCount} words</span>
+                  </div>
                 </div>
               </section>
 
+              <div className="my-5 h-px bg-border/80" />
+
+              {/* Borderless Notion Block Editor */}
               <RichTextEditor
                 value={html}
                 onChange={setHtml}
                 label="Page content"
-                variant="full"
+                variant="notion"
                 plain
                 minHeight="lg"
-                stickyToolbar
-                stickyTopClass={isFocusMode ? 'top-0' : 'top-12'}
-                placeholder="Start writing. Use the toolbar above for headings, lists, and tables."
+                placeholder="Write something, or type '/' for blocks, checklists, callouts, and tables…"
                 autoFocus={resumeFocusNoteId === noteId}
                 onAutoFocus={() => {
                   resumeFocusNoteId = null;
@@ -542,19 +756,11 @@ export function NoteEditorPage() {
               />
 
               {currentNoteId ? (
-                <div className="border-t border-border pt-5">
+                <div className="mt-6 border-t border-border/70 pt-5">
                   <AttachmentsPanel entityType="note" entityId={currentNoteId} />
                 </div>
               ) : null}
             </div>
-
-            <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-b-2xl border-t border-border bg-surface-secondary/50 px-3 py-2 text-xs text-muted sm:px-4">
-              <span className="hidden truncate sm:block">
-                Toolbar formats selected text · # heading · - list · ⌘S saves now
-              </span>
-              <span className="truncate sm:hidden">⌘S saves · select text to format</span>
-              <span className="shrink-0">{wordCount} words</span>
-            </footer>
           </div>
         </div>
       </div>

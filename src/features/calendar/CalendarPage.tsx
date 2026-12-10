@@ -153,19 +153,38 @@ export function CalendarPage() {
     <>
       <PageHeader
         title="Calendar"
-        description="Due dates and agenda events in one place."
+        description="Due dates, habits, and agenda events in one place."
         actions={
           <>
-            <Button variant="secondary" onPress={openNewEvent}>
+            <Button size="sm" variant="secondary" onPress={openNewEvent}>
               <CalendarDays className="size-4" aria-hidden />
               New event
             </Button>
-            <Button onPress={() => setIsTaskFormOpen(true)}>
+            <Button size="sm" onPress={() => setIsTaskFormOpen(true)}>
               <Plus className="size-4" aria-hidden />
               New task
             </Button>
           </>
         }
+      />
+
+      <InsightStrip
+        className="mb-5"
+        items={[
+          {
+            label: 'Events',
+            value: insights.events,
+            hint: view === 'month' ? 'this month' : 'this week',
+          },
+          {
+            label: 'Overlaps',
+            value: insights.overlaps,
+            tone: insights.overlaps > 0 ? 'warning' : 'neutral',
+            hint: 'sharing time',
+          },
+          { label: 'Busy days', value: insights.busyDays, hint: 'with events' },
+          { label: 'Timed events', value: insights.timedEvents, hint: 'with start/end' },
+        ]}
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -228,23 +247,6 @@ export function CalendarPage() {
             void habitsQuery.refetch();
             void checkInsQuery.refetch();
           }}
-        />
-      ) : null}
-
-      {eventsQuery.isSuccess ? (
-        <InsightStrip
-          className="mb-4"
-          items={[
-            { label: 'Events', value: insights.events, hint: view === 'month' ? 'this month' : 'this week' },
-            {
-              label: 'Overlaps',
-              value: insights.overlaps,
-              tone: insights.overlaps > 0 ? 'warning' : 'neutral',
-              hint: 'sharing time',
-            },
-            { label: 'Busy days', value: insights.busyDays, hint: 'with events' },
-            { label: 'Timed events', value: insights.timedEvents, hint: 'with start/end' },
-          ]}
         />
       ) : null}
 

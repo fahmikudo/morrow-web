@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
-import { EntityIcon } from '@/components/shared/EntityIcon';
 import { ProgressBar } from '@heroui/react';
+import { EntityIcon } from '@/components/shared/EntityIcon';
 import { RelativeTime } from '@/components/shared/RelativeTime';
 import { AreaBadge } from '@/components/shared/AreaBadge';
 import { ProjectStatusTag } from '@/components/shared/tags';
@@ -20,7 +20,7 @@ export function ProjectCard({ project, progress, area }: ProjectCardProps) {
   return (
     <Link
       to={`/projects/${project.id}`}
-      className="motion-card surface-card flex flex-col gap-3 hover:border-accent/50"
+      className="motion-card flex flex-col gap-3 rounded-2xl bg-surface-secondary/75 p-4 transition-colors hover:bg-surface-secondary"
     >
       <div className="flex items-start justify-between gap-3">
         <h2 className="flex min-w-0 items-baseline gap-2 text-sm font-semibold text-foreground">
@@ -42,15 +42,15 @@ export function ProjectCard({ project, progress, area }: ProjectCardProps) {
         <p className="text-xs text-muted">No description yet.</p>
       )}
 
-      <div className="mt-auto flex flex-col gap-1.5">
+      <div className="mt-auto flex flex-col gap-1.5 pt-1">
         <ProgressBar aria-label={`Progress for ${project.name}`} value={progress.percent}>
           <ProgressBar.Track>
             <ProgressBar.Fill />
           </ProgressBar.Track>
         </ProgressBar>
-        <div className="flex items-center justify-between text-xs text-muted">
+        <div className="flex items-center justify-between text-xs text-muted tabular-nums">
           <span>
-            {progress.done} of {progress.total} tasks done
+            {progress.done}/{progress.total} tasks
           </span>
           <RelativeTime iso={project.updatedAt} />
         </div>

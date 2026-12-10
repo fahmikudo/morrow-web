@@ -4,6 +4,8 @@ import type { InboxItemType } from '@/types';
 import type { AssistantMessage } from '@/features/assistant/types';
 import { ASSISTANT_GREETING } from '@/features/assistant/types';
 
+export type CompanionTab = 'inbox' | 'assistant' | 'task';
+
 function createGreeting(): AssistantMessage {
   return {
     id: 'assistant-greeting',
@@ -28,6 +30,11 @@ type UiState = {
   isCommandPaletteOpen: boolean;
   openCommandPalette(): void;
   closeCommandPalette(): void;
+
+  companionPane: CompanionTab | null;
+  openCompanionPane(tab: CompanionTab): void;
+  toggleInboxPane(): void;
+  closeCompanionPane(): void;
 
   isAssistantOpen: boolean;
   toggleAssistant(): void;
@@ -64,9 +71,42 @@ export const useUiStore = create<UiState>()(
       openCommandPalette: () => set({ isCommandPaletteOpen: true }),
       closeCommandPalette: () => set({ isCommandPaletteOpen: false }),
 
+      companionPane: null,
+      openCompanionPane: (tab) =>
+        set((state) => ({
+          companionPane: tab,
+          isAssistantOpen: tab === 'assistant',
+          selectedTaskId: tab === 'task' ? state.selectedTaskId : state.selectedTaskId,
+        })),
+      toggleInboxPane: () =>
+        set((state) => {
+          const closing = state.companionPane === 'inbox';
+          return {
+            companionPane: closing ? null : 'inbox',
+            isAssistantOpen: false,
+          };
+        }),
+      closeCompanionPane: () =>
+        set({
+          companionPane: null,
+          isAssistantOpen: false,
+          selectedTaskId: null,
+        }),
+
       isAssistantOpen: false,
-      toggleAssistant: () => set((state) => ({ isAssistantOpen: !state.isAssistantOpen })),
-      closeAssistant: () => set({ isAssistantOpen: false }),
+      toggleAssistant: () =>
+        set((state) => {
+          const nextOpen = !state.isAssistantOpen && state.companionPane !== 'assistant';
+          return {
+            isAssistantOpen: nextOpen,
+            companionPane: nextOpen ? 'assistant' : null,
+          };
+        }),
+      closeAssistant: () =>
+        set((state) => ({
+          isAssistantOpen: false,
+          companionPane: state.companionPane === 'assistant' ? null : state.companionPane,
+        })),
 
       assistantMessages: [createGreeting()],
       appendAssistantMessage: (message) =>
@@ -74,8 +114,17 @@ export const useUiStore = create<UiState>()(
       clearAssistantMessages: () => set({ assistantMessages: [createGreeting()] }),
 
       selectedTaskId: null,
-      openTaskPanel: (id) => set({ selectedTaskId: id }),
-      closeTaskPanel: () => set({ selectedTaskId: null }),
+      openTaskPanel: (id) =>
+        set({
+          selectedTaskId: id,
+          companionPane: 'task',
+          isAssistantOpen: false,
+        }),
+      closeTaskPanel: () =>
+        set((state) => ({
+          selectedTaskId: null,
+          companionPane: state.companionPane === 'task' ? null : state.companionPane,
+        })),
 
       isNoteFocusMode: false,
       setNoteFocusMode: (open) => set({ isNoteFocusMode: open }),

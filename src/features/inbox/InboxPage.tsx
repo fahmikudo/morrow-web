@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Inbox as InboxIcon } from 'lucide-react';
+import { Inbox as InboxIcon, Plus } from 'lucide-react';
 import { Button, Tabs } from '@heroui/react';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
+import { InsightStrip } from '@/components/shared/InsightStrip';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { SkeletonList } from '@/components/shared/SkeletonList';
 import { useUiStore } from '@/stores/ui-store';
@@ -39,6 +40,8 @@ export function InboxPage() {
 
   const activeItems = [...(activeQuery.data ?? [])].sort(byNewest);
   const archivedItems = [...(archivedQuery.data ?? [])].sort(byNewest);
+  const taskCaptures = activeItems.filter((entry) => entry.type === 'task').length;
+  const noteAndIdeaCaptures = activeItems.length - taskCaptures;
 
   const handleDelete = () => {
     if (!pendingDelete) return;
@@ -51,28 +54,43 @@ export function InboxPage() {
         title="Inbox"
         description="Everything you captured, before it finds a home."
         actions={
-          <Button onPress={() => openQuickCapture()}>
-            <InboxIcon className="size-4" aria-hidden />
+          <Button size="sm" onPress={() => openQuickCapture()}>
+            <Plus className="size-4" aria-hidden />
             Capture
           </Button>
         }
       />
 
+      <InsightStrip
+        className="mb-5"
+        items={[
+          {
+            label: 'Waiting',
+            value: activeItems.length,
+            tone: activeItems.length > 0 ? 'accent' : 'neutral',
+            hint: 'needs triage',
+          },
+          { label: 'Task captures', value: taskCaptures, hint: 'ready to schedule' },
+          { label: 'Notes & ideas', value: noteAndIdeaCaptures, hint: 'thoughts to file' },
+          { label: 'Archived', value: archivedItems.length, hint: 'kept out of view' },
+        ]}
+      />
+
       <Tabs selectedKey={tab} onSelectionChange={(key) => setTab(key as InboxTab)}>
-        <Tabs.ListContainer>
+        <Tabs.ListContainer className="w-full sm:max-w-xs">
           <Tabs.List aria-label="Inbox views">
-            <Tabs.Tab id="active">
+            <Tabs.Tab id="active" className="flex-1 text-xs sm:text-[13px]">
               Active
               <Tabs.Indicator />
             </Tabs.Tab>
-            <Tabs.Tab id="archived">
+            <Tabs.Tab id="archived" className="flex-1 text-xs sm:text-[13px]">
               Archived
               <Tabs.Indicator />
             </Tabs.Tab>
           </Tabs.List>
         </Tabs.ListContainer>
 
-        <Tabs.Panel id="active" className="flex flex-col gap-4 pt-5">
+        <Tabs.Panel id="active" className="flex flex-col gap-3 pt-4">
           <InboxComposer />
 
           {activeQuery.isPending ? <SkeletonList rows={4} /> : null}
@@ -91,7 +109,7 @@ export function InboxPage() {
           ) : null}
 
           {activeItems.length > 0 ? (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-1.5">
               {activeItems.map((item) => (
                 <InboxItemRow
                   key={item.id}
@@ -108,7 +126,7 @@ export function InboxPage() {
           ) : null}
         </Tabs.Panel>
 
-        <Tabs.Panel id="archived" className="flex flex-col gap-4 pt-5">
+        <Tabs.Panel id="archived" className="flex flex-col gap-3 pt-4">
           {archivedQuery.isPending ? <SkeletonList rows={3} /> : null}
 
           {archivedQuery.isError ? (
@@ -124,7 +142,7 @@ export function InboxPage() {
           ) : null}
 
           {archivedItems.length > 0 ? (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-1.5">
               {archivedItems.map((item) => (
                 <InboxItemRow
                   key={item.id}
