@@ -330,9 +330,9 @@ export function AssistantPanel() {
       }}
     >
       <Drawer.Content placement="bottom">
-        <Drawer.Dialog className="h-[90dvh]">
+        <Drawer.Dialog className="flex h-[88dvh] max-h-[88dvh] flex-col pb-[env(safe-area-inset-bottom)]">
           <Drawer.Handle />
-          <Drawer.Body className="flex min-h-0 flex-col p-0">
+          <Drawer.Body className="flex min-h-0 flex-1 flex-col overflow-hidden p-0">
             <AssistantPane />
           </Drawer.Body>
         </Drawer.Dialog>

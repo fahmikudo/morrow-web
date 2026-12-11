@@ -387,7 +387,7 @@ export function NoteEditorPage() {
       <div
         className={cn(
           isFocusMode
-            ? 'motion-overlay fixed inset-0 z-50 flex flex-col bg-background'
+            ? 'motion-overlay fixed inset-0 z-50 flex flex-col bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
             : '',
         )}
       >

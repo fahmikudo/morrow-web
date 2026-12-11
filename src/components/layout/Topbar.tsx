@@ -40,7 +40,7 @@ export function Topbar() {
   const inboxCount = inboxItems?.length ?? 0;
 
   return (
-    <header className="sticky top-0 z-30 shrink-0 bg-[var(--shell-bg)] text-[var(--shell-fg)]">
+    <header className="relative z-30 shrink-0 bg-[var(--shell-bg)] pt-[env(safe-area-inset-top)] text-[var(--shell-fg)]">
       <div className="flex h-12 items-center gap-2 px-2.5 md:px-3">
         <div className="flex items-center gap-1">
           <button

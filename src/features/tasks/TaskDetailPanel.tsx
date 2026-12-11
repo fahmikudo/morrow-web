@@ -51,7 +51,13 @@ const PRIORITY_OPTIONS: Array<{ id: TaskPriority; label: string }> = [
  * Embedded desktop inspector content rendered inside CompanionPane, or
  * inside the mobile Drawer via TaskDetailPanel.
  */
-export function TaskInspectorPane({ hideCloseButton = false }: { hideCloseButton?: boolean }) {
+export function TaskInspectorPane({
+  hideCloseButton = false,
+  scrollable = true,
+}: {
+  hideCloseButton?: boolean;
+  scrollable?: boolean;
+}) {
   const selectedTaskId = useUiStore((state) => state.selectedTaskId);
   const closeTaskPanel = useUiStore((state) => state.closeTaskPanel);
   const openTaskPanel = useUiStore((state) => state.openTaskPanel);
@@ -86,29 +92,35 @@ export function TaskInspectorPane({ hideCloseButton = false }: { hideCloseButton
   const parent = task.parentId ? tasks?.find((entry) => entry.id === task.parentId) : undefined;
   const children = (tasks ?? []).filter((entry) => entry.parentId === task.id);
 
+  const content = (
+    <TaskDetailBody
+      task={task}
+      project={project}
+      parent={parent}
+      subtasks={children}
+      hideCloseButton={hideCloseButton}
+      onClose={closeTaskPanel}
+      onSelectTask={openTaskPanel}
+      onEdit={() => setIsEditOpen(true)}
+      onDelete={() => setIsDeleteOpen(true)}
+      onTypeChange={(type) => updateTask.mutate({ id: task.id, patch: { type } })}
+      onStatusChange={(status) => updateTask.mutate({ id: task.id, patch: { status } })}
+      onPriorityChange={(priority) => updateTask.mutate({ id: task.id, patch: { priority } })}
+      onLabelsChange={(labels) => updateTask.mutate({ id: task.id, patch: { labels } })}
+      onToggleChild={(child, done) =>
+        updateTask.mutate({ id: child.id, patch: { status: done ? 'done' : 'todo' } })
+      }
+      onAddSubtask={() => setIsSubtaskOpen(true)}
+    />
+  );
+
   return (
     <>
-      <div className="paper-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4">
-        <TaskDetailBody
-          task={task}
-          project={project}
-          parent={parent}
-          subtasks={children}
-          hideCloseButton={hideCloseButton}
-          onClose={closeTaskPanel}
-          onSelectTask={openTaskPanel}
-          onEdit={() => setIsEditOpen(true)}
-          onDelete={() => setIsDeleteOpen(true)}
-          onTypeChange={(type) => updateTask.mutate({ id: task.id, patch: { type } })}
-          onStatusChange={(status) => updateTask.mutate({ id: task.id, patch: { status } })}
-          onPriorityChange={(priority) => updateTask.mutate({ id: task.id, patch: { priority } })}
-          onLabelsChange={(labels) => updateTask.mutate({ id: task.id, patch: { labels } })}
-          onToggleChild={(child, done) =>
-            updateTask.mutate({ id: child.id, patch: { status: done ? 'done' : 'todo' } })
-          }
-          onAddSubtask={() => setIsSubtaskOpen(true)}
-        />
-      </div>
+      {scrollable ? (
+        <div className="paper-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4">{content}</div>
+      ) : (
+        content
+      )}
 
       <TaskFormDialog isOpen={isEditOpen} onOpenChange={setIsEditOpen} task={task} />
 
@@ -162,10 +174,10 @@ export function TaskDetailPanel() {
       }}
     >
       <Drawer.Content placement="bottom">
-        <Drawer.Dialog className="max-h-[90dvh]">
+        <Drawer.Dialog className="flex max-h-[88dvh] flex-col pb-[env(safe-area-inset-bottom)]">
           <Drawer.Handle />
-          <Drawer.Body className="flex min-h-0 flex-col p-0">
-            <TaskInspectorPane />
+          <Drawer.Body className="paper-scroll overflow-y-auto px-4 py-4">
+            <TaskInspectorPane scrollable={false} />
           </Drawer.Body>
         </Drawer.Dialog>
       </Drawer.Content>

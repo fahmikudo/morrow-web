@@ -309,20 +309,26 @@ export function TodayPage() {
                   <Link
                     key={event.id}
                     to="/calendar"
-                    className="flex items-center gap-3 rounded-xl bg-surface-secondary/70 px-3.5 py-2.5 transition-colors hover:bg-surface-secondary"
+                    className="flex items-start gap-3 rounded-xl bg-surface-secondary/70 px-3.5 py-2.5 transition-colors hover:bg-surface-secondary"
                   >
-                    <span className="size-2 shrink-0 rounded-full bg-amber-500" aria-hidden />
-                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-                      {event.title}
-                    </span>
-                    {event.projectId ? (
-                      <AppTag variant="accent">
-                        {projectNames.get(event.projectId) ?? 'Project'}
-                      </AppTag>
-                    ) : null}
-                    <span className="shrink-0 text-xs font-medium text-muted tabular-nums">
-                      {eventTimeLabel(event)}
-                    </span>
+                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-amber-500" aria-hidden />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+                          {event.title}
+                        </span>
+                        <span className="shrink-0 text-xs font-medium text-muted tabular-nums">
+                          {eventTimeLabel(event)}
+                        </span>
+                      </div>
+                      {event.projectId ? (
+                        <div className="mt-1">
+                          <AppTag variant="accent">
+                            {projectNames.get(event.projectId) ?? 'Project'}
+                          </AppTag>
+                        </div>
+                      ) : null}
+                    </div>
                   </Link>
                 ))}
               </div>

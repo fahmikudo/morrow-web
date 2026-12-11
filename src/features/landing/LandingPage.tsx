@@ -21,7 +21,7 @@ export function LandingPage() {
   const primaryLabel = isServerMode && !isAuthenticated ? 'Start your workspace' : 'Open workspace';
 
   return (
-    <div className="min-h-dvh bg-[#050608] text-white selection:bg-sky-500 selection:text-white">
+    <div className="min-h-dvh overflow-x-clip bg-[#050608] text-white selection:bg-sky-500 selection:text-white">
       <LandingNav />
 
       <main>

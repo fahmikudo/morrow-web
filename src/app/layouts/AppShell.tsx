@@ -19,7 +19,6 @@ export function AppShell() {
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0, behavior: 'auto' });
-    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [location.pathname]);
 
   useEffect(() => {
@@ -48,7 +47,7 @@ export function AppShell() {
   }, []);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[var(--shell-bg)] text-foreground md:h-dvh md:overflow-hidden">
+    <div className="flex h-dvh max-h-dvh flex-col overflow-hidden overscroll-none bg-[var(--shell-bg)] text-foreground">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:shadow-lg"
@@ -61,7 +60,7 @@ export function AppShell() {
       {isOffline ? (
         <p
           role="status"
-          className="mx-2 mb-1.5 rounded-lg border border-amber-400/20 bg-amber-500/15 px-4 py-1.5 text-xs text-amber-200"
+          className="mx-2 mb-1.5 shrink-0 rounded-lg border border-amber-400/20 bg-amber-500/15 px-4 py-1.5 text-xs text-amber-200"
         >
           Offline — showing last synced data. Changes are disabled.
         </p>
@@ -73,15 +72,14 @@ export function AppShell() {
         <div
           className={cn(
             'paper-card flex min-h-0 min-w-0 flex-1 flex-col',
-            !isNoteFocusMode && 'md:overflow-hidden',
+            !isNoteFocusMode && 'overflow-hidden',
           )}
         >
           <main
             ref={mainRef}
             id="main"
             tabIndex={-1}
-            style={{ scrollbarGutter: 'stable' }}
-            className="paper-scroll paper-scroll-stable min-h-0 flex-1 overflow-y-auto focus:outline-none"
+            className="paper-scroll paper-scroll-stable min-h-0 flex-1 overflow-x-hidden overflow-y-auto focus:outline-none"
           >
             <div className="page-container">
               <Outlet />

@@ -167,7 +167,7 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
-    scrollbar-gutter: stable;
+    -webkit-tap-highlight-color: transparent;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -192,7 +192,7 @@
 
 @layer components {
   .page-container {
-    @apply mx-auto w-full max-w-5xl px-4 pt-6 pb-28 md:px-7 md:pt-7 lg:pb-12;
+    @apply mx-auto w-full max-w-5xl px-4 pt-5 pb-12 md:px-7 md:pt-7 lg:pb-12;
   }
 
   .section-label {
@@ -230,46 +230,62 @@
 
   /*
    * Dedicated composited scroll container for workspace cards, inspectors, and drawers.
+   * On mobile touch screens (< 768px), keep native overlay scrollbars (zero width)
+   * and smooth touch momentum; reserve desktop scrollbar gutter only on >= 768px.
    */
   .paper-scroll {
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: contain;
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in oklab, var(--muted) 28%, transparent) transparent;
   }
 
-  .paper-scroll::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+  @media (max-width: 767px) {
+    html,
+    body,
+    .paper-scroll {
+      scrollbar-width: none;
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar,
+    .paper-scroll::-webkit-scrollbar {
+      display: none;
+    }
   }
 
-  .paper-scroll::-webkit-scrollbar-track {
-    background: transparent;
-    margin-block: 6px;
-  }
+  @media (min-width: 768px) {
+    .paper-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in oklab, var(--muted) 28%, transparent) transparent;
+    }
 
-  .paper-scroll::-webkit-scrollbar-thumb {
-    border-radius: 9999px;
-    background-color: color-mix(in oklab, var(--muted) 24%, transparent);
-  }
+    .paper-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
 
-  .paper-scroll:hover::-webkit-scrollbar-thumb {
-    background-color: color-mix(in oklab, var(--muted) 42%, transparent);
-  }
+    .paper-scroll::-webkit-scrollbar-track {
+      background: transparent;
+      margin-block: 6px;
+    }
 
-  .paper-scroll-stable {
-    scrollbar-gutter: stable;
+    .paper-scroll::-webkit-scrollbar-thumb {
+      border-radius: 9999px;
+      background-color: color-mix(in oklab, var(--muted) 24%, transparent);
+    }
+
+    .paper-scroll:hover::-webkit-scrollbar-thumb {
+      background-color: color-mix(in oklab, var(--muted) 42%, transparent);
+    }
+
+    .paper-scroll-stable {
+      scrollbar-gutter: stable;
+    }
   }
 
   .smooth-scroll-x {
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-x: contain;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .smooth-scroll-x {
-      scroll-behavior: smooth;
-    }
+    touch-action: pan-x pan-y;
   }
 
   /*
@@ -466,6 +482,8 @@
  * body, and a pinned footer. Desktop (centered) dialogs are unaffected.
  */
 .modal__dialog[data-placement='bottom'] {
+  display: flex;
+  flex-direction: column;
   max-height: 92dvh;
   overflow: hidden;
   padding-top: 0.5rem;
@@ -487,6 +505,7 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
 }
 

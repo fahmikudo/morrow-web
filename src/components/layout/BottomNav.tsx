@@ -43,7 +43,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--shell-border)] bg-[var(--shell-bg)]/95 pb-[env(safe-area-inset-bottom)] text-[var(--shell-fg)] backdrop-blur md:hidden"
+      className="relative z-30 shrink-0 border-t border-[var(--shell-border)] bg-[var(--shell-bg)] pb-[env(safe-area-inset-bottom)] text-[var(--shell-fg)] md:hidden"
     >
       <div className="grid grid-cols-5 items-end gap-1 px-2 pt-1 pb-1">
         {PRIMARY_ITEMS.slice(0, 2).map((item) => (
