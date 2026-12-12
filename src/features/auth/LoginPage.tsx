@@ -187,6 +187,17 @@ export function LoginPage({ mode = 'login' }: { mode?: AuthMode }) {
                 />
               </TextField>
 
+              {isRegister ? null : (
+                <div className="-mt-2 text-right">
+                  <Link
+                    to="/forgot-password"
+                    className="text-xs font-semibold text-[#0369a1] hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
+              )}
+
               {error ? (
                 <div
                   role="alert"

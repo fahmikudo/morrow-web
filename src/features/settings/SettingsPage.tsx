@@ -27,6 +27,7 @@ import { ProfileDialog } from '@/features/profile/ProfileDialog';
 import { eventKeys } from '@/features/calendar/queries';
 import { useProfile } from '@/features/profile/queries';
 import { NotificationsCard } from '@/features/reminders/NotificationsCard';
+import { ChangePasswordCard } from './ChangePasswordCard';
 import { initials } from '@/lib/initials';
 import { apiBaseUrl, isServerMode } from '@/services';
 import { createAuthClient } from '@/services/http/auth';
@@ -664,6 +665,12 @@ export function SettingsPage() {
             </Checkbox>
           </div>
         </Section>
+
+        {isServerMode ? (
+          <Section title="Password" description="Changing it signs out your other sessions.">
+            <ChangePasswordCard />
+          </Section>
+        ) : null}
 
         {isServerMode ? (
           <Section

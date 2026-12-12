@@ -3,6 +3,7 @@ import { AppShell } from '@/app/layouts/AppShell';
 import { NotFoundPage } from '@/app/pages/NotFoundPage';
 import { AreaDetailPage } from '@/features/areas/AreaDetailPage';
 import { AreasPage } from '@/features/areas/AreasPage';
+import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { RequireAuth } from '@/features/auth/RequireAuth';
 import { CalendarPage } from '@/features/calendar/CalendarPage';
@@ -33,6 +34,7 @@ export default function App() {
       <Route path="welcome" element={<LandingPage />} />
       <Route path="login" element={<LoginPage />} />
       <Route path="register" element={<LoginPage mode="register" />} />
+      <Route path="forgot-password" element={<ForgotPasswordPage />} />
       <Route
         element={
           isServerMode ? (

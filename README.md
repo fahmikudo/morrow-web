@@ -71,7 +71,7 @@ HeroUI ships pill buttons; `src/index.css` overrides `.button` to the field radi
 ### Backend API
 
 - `VITE_API_URL` selects server mode at build time (`src/services/index.ts`). API details, env vars and the endpoint table live in [`../morrow-api/README.md`](../morrow-api/README.md).
-- Auth: `/register` creates the account through `POST /auth/register`, which also returns an opaque bearer token (hashed at rest) plus the profile; `/login` does the same through `POST /auth/login`. `RequireAuth` guards the shell, and `client.ts` clears the token, clears the query cache, and returns to `/login` on any `401`.
+- Auth: `/register` creates the account through `POST /auth/register`, which also returns an opaque bearer token (hashed at rest) plus the profile; `/login` does the same through `POST /auth/login`. `/forgot-password` sets a new password through `POST /auth/reset-password` (no email verification) and signs every device out; Settings → Password changes it while signed in through `POST /auth/password`. `RequireAuth` guards the shell, and `client.ts` clears the token, clears the query cache, and returns to `/login` on any `401`.
 - `SnapshotSync` seeds every read cache from `GET /snapshot`, writes it to `second-brain:snapshot:v1`, and refreshes on `online`. Offline, the cached snapshot is all the UI shows; mutations fail fast with `You are offline. Changes are disabled.` and the shell shows an offline banner.
 - Keys (`Task.key`, `Project.key`) are immutable and allocated server-side with the same algorithms the mock layer uses.
 - The DeepSeek key is stored per account on the server (`PATCH /ai` write-only `apiKey`); responses expose only `keyConfigured`, and the browser never receives the key back.
